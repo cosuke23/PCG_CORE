@@ -37,6 +37,9 @@ const MARKS = [];   // one per step: { page, t, id, section, workflow, role, tit
 const PAUSES = [];  // [from, to]: long waits (fresh authenticator codes) cut from the film
 if (VIDEO) fs.mkdirSync(path.join(VIDEO_DIR, 'raw'), { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// with narration (WALKTHROUGH_NARRATION=.../voice/durations.json) each step is held at
+// least as long as its spoken line, so the voice never runs into the next step
+const NARRATION = process.env.WALKTHROUGH_NARRATION ? JSON.parse(fs.readFileSync(process.env.WALKTHROUGH_NARRATION, 'utf8')) : {};
 
 // what a viewer sees on top of the page while a step is held (video mode only)
 async function showStep(page, m, boxes) {
@@ -73,9 +76,11 @@ async function showStep(page, m, boxes) {
     cap.append(meta, title, act);
     document.body.appendChild(cap);
   }, { boxes, c: { meta: `Step ${m.id} · ${m.role || ''}`, title: m.title || '', action: m.action || '' } }).catch(() => {});
-  await sleep(Math.min(6500, 2200 + 32 * (m.action || '').length));
+  const hold = Date.now() - T0;
+  const spoken = NARRATION[m.id] ? NARRATION[m.id].seconds * 1000 + 900 : 0;
+  await sleep(Math.max(spoken, Math.min(6500, 2200 + 32 * (m.action || '').length)));
   await page.evaluate(() => document.querySelectorAll('[data-wt]').forEach(e => e.remove())).catch(() => {});
-  MARKS.push({ page: page.wtIdx, t: Date.now() - T0, id: m.id, section: m.section, workflow: m.workflow, role: m.role, title: m.title });
+  MARKS.push({ page: page.wtIdx, hold, t: Date.now() - T0, id: m.id, section: m.section, workflow: m.workflow, role: m.role, title: m.title });
 }
 
 async function settle(page, ms = 500) {

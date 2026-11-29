@@ -22,6 +22,11 @@ fs.mkdirSync(WORK, { recursive: true });
 const W = 1920, H = 1080, FPS = 30, BG = '0x070b18';
 const FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
 const BOLD = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf';
+const VOICE_DIR = path.join(DIR, 'voice');
+const VOICE = fs.existsSync(path.join(VOICE_DIR, 'durations.json')) ? JSON.parse(fs.readFileSync(path.join(VOICE_DIR, 'durations.json'), 'utf8')) : null;
+const voiceFile = key => VOICE && VOICE[key] ? path.join(VOICE_DIR, VOICE[key].file) : null;
+const voiceSeconds = key => VOICE && VOICE[key] ? VOICE[key].seconds : 0;
+const SPOKEN = [];   // { file, at } on the final film's clock
 const ENC = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-an'];
 
 const ff = args => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: 'inherit' });
@@ -41,12 +46,15 @@ const pages = Object.fromEntries(T.pages.map(p => [p.idx, p]));
 const marks = [...T.marks].sort((a, b) => a.t - b.t);
 const items = [];   // { type: 'card'|'clip', ... }
 let prevEnd = 0, prevGroup = '';
+const seenSections = new Set();
 marks.forEach((m, i) => {
   const pg = pages[m.page];
   if (!pg || !pg.path || !fs.existsSync(pg.path)) return;
   const group = `${m.section}|${m.workflow}`;
   if (group !== prevGroup) {
-    items.push({ type: 'card', section: m.section, workflow: m.workflow, role: m.role });
+    const voice = seenSections.has(m.section) ? 'wf:' + m.workflow : 'card:' + m.section;
+    seenSections.add(m.section);
+    items.push({ type: 'card', section: m.section, workflow: m.workflow, role: m.role, voice });
     prevGroup = group;
   }
   const from = Math.max(prevEnd, pg.start);
@@ -77,17 +85,21 @@ function card(file, title, sub, note, seconds = 3.2) {
 const files = [];
 const chapters = [];
 let clock = 0, n = 0;
+const speak = (key, at) => { const f = voiceFile(key); if (f) SPOKEN.push({ file: f, at }); };
+const cardSeconds = (key, min) => Math.max(min, voiceSeconds(key) + 1.3);
 const add = (file, label) => { const d = duration(file); if (label) chapters.push({ start: clock, title: label }); files.push(file); clock += d; };
 
 const open = path.join(WORK, `p${String(n++).padStart(3, '0')}.mp4`);
-card(open, 'PCG HRMIS end-to-end walkthrough', 'From the landing page and registration to review, approval and re-enlistment', 'MEPCOM HRMIS · development copy with sample data', 4.5);
+card(open, 'PCG HRMIS end-to-end walkthrough', 'From the landing page and registration to review, approval and re-enlistment', 'MEPCOM HRMIS · development copy with sample data', cardSeconds('intro', 4.5));
+speak('intro', clock + 0.5);
 add(open, 'Introduction');
 
 for (const it of items) {
   const file = path.join(WORK, `p${String(n++).padStart(3, '0')}.mp4`);
   if (it.type === 'card') {
     const label = `${it.workflow}`;
-    card(file, label, `Signed in as: ${it.role || 'visitor'}`, it.section === 'M' ? 'On a phone' : `Part ${it.section}`);
+    card(file, label, `Signed in as: ${it.role || 'visitor'}`, it.section === 'M' ? 'On a phone' : `Part ${it.section}`, cardSeconds(it.voice, 3.2));
+    speak(it.voice, clock + 0.5);
     add(file, label);
   } else {
     const pg = pages[it.page];
@@ -95,12 +107,17 @@ for (const it of items) {
     if (to - from < 0.3) continue;
     ff(['-ss', from.toFixed(3), '-to', to.toFixed(3), '-i', pg.path,
       '-vf', `fps=${FPS},scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=${BG},setsar=1`, ...ENC, file]);
+    // each step's line starts as its caption appears (the hold lies inside this clip)
+    for (const m of marks) {
+      if (m.page === it.page && m.hold != null && m.hold >= it.from && m.hold < it.to) speak(m.id, clock + (m.hold - it.from) / 1000 + 0.25);
+    }
     add(file, null);
   }
 }
 
 const close = path.join(WORK, `p${String(n++).padStart(3, '0')}.mp4`);
-card(close, 'End of the walkthrough', 'Every step above was performed live in the HRMIS, nothing was staged', 'MEPCOM HRMIS', 4);
+card(close, 'End of the walkthrough', 'Every step above was performed live in the HRMIS, nothing was staged', 'MEPCOM HRMIS', cardSeconds('outro', 4));
+speak('outro', clock + 0.5);
 add(close, 'End');
 
 // 3. join, with chapters in the file
@@ -112,7 +129,16 @@ fs.writeFileSync(meta, ';FFMETADATA1\ntitle=PCG HRMIS end-to-end walkthrough\n' 
   return `[CHAPTER]\nTIMEBASE=1/1000\nSTART=${Math.round(c.start * 1000)}\nEND=${Math.round(end * 1000)}\ntitle=${c.title.replace(/[=;#\\\n]/g, ' ')}`;
 }).join('\n') + '\n');
 const final = path.join(OUT, 'PCG_HRMIS_End_to_End_Walkthrough.mp4');
-ff(['-f', 'concat', '-safe', '0', '-i', list, '-i', meta, '-map_metadata', '1', '-map_chapters', '1', '-c', 'copy', '-movflags', '+faststart', final]);
+const silent = VOICE ? path.join(WORK, 'silent.mp4') : final;
+ff(['-f', 'concat', '-safe', '0', '-i', list, '-i', meta, '-map_metadata', '1', '-map_chapters', '1', '-c', 'copy', '-movflags', '+faststart', silent]);
+if (VOICE) {
+  // one voice track (kokoro_say.py --mix), then the film with its narration
+  const plan = path.join(WORK, 'voice-plan.json'), track = path.join(WORK, 'voice.wav');
+  fs.writeFileSync(plan, JSON.stringify({ length: clock, items: SPOKEN }));
+  execFileSync(process.env.KOKORO_PYTHON || 'python3', [path.join(__dirname, 'kokoro_say.py'), '--mix', plan, track], { stdio: 'inherit' });
+  ff(['-i', silent, '-i', track, '-map', '0:v', '-map', '1:a', '-map_metadata', '0', '-map_chapters', '0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-t', clock.toFixed(3), '-movflags', '+faststart', final]);
+  console.log(`narration: ${SPOKEN.length} lines`);
+}
 
 const mmss = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const txt = chapters.map(c => `${mmss(c.start)}  ${c.title}`).join('\n') + `\n\nLength ${mmss(clock)}\n`;
