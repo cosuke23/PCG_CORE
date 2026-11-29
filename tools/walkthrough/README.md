@@ -88,6 +88,35 @@ on-screen caption and outlines what it points at, and saves `video/timeline.json
 `PCG_HRMIS_Walkthrough_chapters.txt`); waits for a fresh authenticator code are cut out.
 About 14 minutes; the capture takes about 25. Never commit the output.
 
+#### With voice narration (Kokoro)
+
+Every spoken voice is Kokoro-82M, voice `af_heart` (Apache-2.0). Once: `pip install kokoro-onnx soundfile`
+and download `kokoro-v1.0.onnx` and `voices-v1.0.bin` from the kokoro-onnx GitHub releases
+(`model-files-v1.0`) into a folder, then:
+
+```bash
+node tools/walkthrough/voice_lines.js walkthrough-video
+```
+
+```bash
+KOKORO_DIR=<model folder> python tools/walkthrough/kokoro_say.py walkthrough-video/video/voice/lines.json
+```
+
+```bash
+WALKTHROUGH_VIDEO=1 WALKTHROUGH_NARRATION=walkthrough-video/video/voice/durations.json node tools/walkthrough/capture.js walkthrough-video
+```
+
+```bash
+KOKORO_PYTHON=python node tools/walkthrough/build_video.js walkthrough-video
+```
+
+`voice_lines.js` takes one line per step from `script.js` (so keep it in step with `capture.js`), one per
+title card (the part introductions `div2` … and the workflow names) and the opening and closing words, and
+spells abbreviations the way they are said (S O I, H R M I S …; the captions keep the real spelling).
+`kokoro_say.py` records each line once (unchanged lines are skipped). The capture holds every step at least
+as long as its line, and `build_video.js` starts each line when its caption appears and mixes them into one
+AAC track (about 25 minutes of film; the capture takes about 45).
+
 The last command writes `render/deck.pdf` (copy it to `PCG_HRMIS_End_to_End_Walkthrough.pdf`)
 and `render/grid-NN.jpg` contact sheets for a visual check. `walkthrough-out/` is
 ignored by git: never commit screenshots.

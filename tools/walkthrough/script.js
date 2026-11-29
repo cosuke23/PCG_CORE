@@ -85,7 +85,7 @@ Select Next.`,
 Set a password and type it again. Then allow the camera and select "Capture selfie".
 This photo matters. HR compares it with your records before approving you, so face the camera in good light. In our test you'll see a green pattern. That's the browser's test camera, not a real photo.`,
     'S03-06': `Check your photo. If it's not clear, "Capture again" lets you retake it.
-When you're happy with it, select "Submit registration".`,
+Then tick the box to agree to the privacy notice, and select "Submit registration".`,
     'S03-07': `And we're back on the sign-in page, with a message: "Your account is pending admin approval."
 The account exists now, but it's waiting for HR.`,
     'S03-08': `What happens if you try to sign in anyway?
@@ -94,13 +94,13 @@ Nothing is wrong. You just need HR to approve you first. We'll do that approval 
     'S03-09': `Fast-forward a little. HR has approved the account.
 Now the same email and password work. Type them in and select Sign in.`,
     'S03-10': `And here's the member dashboard.
-Under "What would you like to do?" you'll find everything a member needs: update the SOI, upload required documents and 201 files, the training tracks, and printing your SOI.
-Let's go through those tasks one at a time.`,
+The banner at the top always says what to do next. Below it, "My records" lists the SOI, required documents, 201 files, leave and printing, each with its status and a button to open it.
+Let's go through them one at a time.`,
 
     // ---------------------------------------------------------------- applicant workflow
     'S04-01': `This is the dashboard of a member who's been using the system for a while.
-See the yellow box? "Documents returned by the reviewer." The unit checker sent something back, and the comment explains why.
-We'll deal with that in a minute. First, the SOI. Select "Update my SOI profile".`,
+The banner says what needs attention first. Here, the unit checker returned two documents, and further down you can read why.
+We'll fix those in a minute. First, the SOI. Select the button on the "SOI profile" row.`,
     'S04-02': `The Statement of Information opens as a summary first, so you can read it like a document.
 To change anything, select "Edit SOI".`,
     'S04-03': `The SOI has six steps, listed across the top. Step one is basic information: your name, rank, class, and your birth date and place.
@@ -234,6 +234,12 @@ Print gives you a paper copy of this page.`,
     // ---------------------------------------------------------------- phones + closing
     phones: `Everything we've shown works on a phone too.
 Menus fold into a Menu button, forms stack into a single column, and wide tables scroll sideways inside their own frame, so the page itself never does.`,
+    'M-01': `On a phone, the PCG HRMIS menu folds into a Menu button at the top.`,
+    'M-02': `Signing in works the same way: email, password, Sign in.`,
+    'M-03': `Registration keeps its four steps. Each one fits the phone screen, and Next moves on.`,
+    'M-04': `The member dashboard stacks into one column, with the next step at the top.`,
+    'M-05': `Unit checkers can work from a phone too. The filters and the Review button are all there.`,
+    'M-06': `And the admin pages fit as well. The sidebar opens from the menu, and wide tables scroll inside their frame.`,
     summary: `Here's the whole workflow again, with the slides for each part.
 If you're training a particular group, you can jump straight to their rows. Applicants, checkers, HR and re-enlistment staff each have their own section.`,
     errors: `These are the messages people actually run into, and what to do about each one.
