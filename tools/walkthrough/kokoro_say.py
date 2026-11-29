@@ -5,7 +5,8 @@
 
 Model files (kokoro-v1.0.onnx, voices-v1.0.bin) come from the kokoro-onnx GitHub releases
 (model-files-v1.0); point KOKORO_DIR at the folder that holds them. Needs: pip install
-kokoro-onnx soundfile. Lines already recorded with the same text are skipped.
+kokoro-onnx soundfile. KOKORO_SPEED (default 1.0) sets the pace. Lines already recorded with
+the same text and speed are skipped.
 """
 import hashlib
 import json
@@ -35,11 +36,12 @@ def record(lines_path):
     durations = {}
     for i, (key, text) in enumerate(lines.items(), 1):
         wav = os.path.join(folder, safe(key) + '.wav')
-        digest = hashlib.sha1(text.encode('utf-8')).hexdigest()
+        speed = float(os.environ.get('KOKORO_SPEED', '1.0'))
+        digest = hashlib.sha1(f'{speed}|{text}'.encode('utf-8')).hexdigest()
         if os.path.exists(wav) and old.get(key, {}).get('sha1') == digest:
             durations[key] = old[key]
             continue
-        samples, sr = tts.create(text, voice='af_heart', speed=1.0, lang='en-us')
+        samples, sr = tts.create(text, voice='af_heart', speed=speed, lang='en-us')
         sf.write(wav, samples, sr)
         durations[key] = {'file': os.path.basename(wav), 'seconds': round(len(samples) / sr, 3), 'sha1': digest}
         print(f'{i}/{len(lines)} {key} {durations[key]["seconds"]}s', flush=True)

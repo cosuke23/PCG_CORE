@@ -77,7 +77,7 @@ async function showStep(page, m, boxes) {
     document.body.appendChild(cap);
   }, { boxes, c: { meta: `Step ${m.id} · ${m.role || ''}`, title: m.title || '', action: m.action || '' } }).catch(() => {});
   const hold = Date.now() - T0;
-  const spoken = NARRATION[m.id] ? NARRATION[m.id].seconds * 1000 + 900 : 0;
+  const spoken = NARRATION[m.id] ? NARRATION[m.id].seconds * 1000 + Number(process.env.WALKTHROUGH_GAP_MS || 900) : 0;
   await sleep(Math.max(spoken, Math.min(6500, 2200 + 32 * (m.action || '').length)));
   await page.evaluate(() => document.querySelectorAll('[data-wt]').forEach(e => e.remove())).catch(() => {});
   MARKS.push({ page: page.wtIdx, hold, t: Date.now() - T0, id: m.id, section: m.section, workflow: m.workflow, role: m.role, title: m.title });
@@ -204,7 +204,7 @@ const freshStep = async () => { const from = Date.now() - T0; await sleep(31000 
 
 (async () => {
   // full Chromium (new headless): unlike the headless shell it has the PDF viewer the review dialog uses
-  const browser = await chromium.launch({ channel: 'chromium', slowMo: VIDEO ? 90 : 0, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+  const browser = await chromium.launch({ channel: 'chromium', slowMo: VIDEO ? Number(process.env.WALKTHROUGH_SLOWMO || 90) : 0, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
   const S = (section, workflow, role) => ({ section, workflow, role });
   try {
     // ================= SECTION 2: landing pages (guest): PCG HRMIS, then MEPCOM HRMIS =================
