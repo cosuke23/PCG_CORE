@@ -117,6 +117,10 @@ spells abbreviations the way they are said (S O I, H R M I S …; the captions k
 as long as its line, and `build_video.js` starts each line when its caption appears and mixes them into one
 AAC track (about 25 minutes of film; the capture takes about 45).
 
+Shorter film (about 16 minutes, owner request 2026-11-29): `VOICE_SHORT=1` for `voice_lines.js` (each step
+keeps its first and last sentence), `KOKORO_SPEED=1.1` for `kokoro_say.py`, and `WALKTHROUGH_SLOWMO=45
+WALKTHROUGH_GAP_MS=600` for the capture. MEPCOM is spoken as M-E-P-C-O-M.
+
 The last command writes `render/deck.pdf` (copy it to `PCG_HRMIS_End_to_End_Walkthrough.pdf`)
 and `render/grid-NN.jpg` contact sheets for a visual check. `walkthrough-out/` is
 ignored by git: never commit screenshots.
