@@ -31,7 +31,7 @@ class TempRegistrationController extends Controller
                 'first_name'     => 'required|string|max:255',
                 'middle_name'    => 'nullable|string|max:255',
                 'extension_name' => 'nullable|string|max:50',
-                'rank'           => 'required|string|max:50',
+                'rank'           => 'nullable|string|max:50', // ignored: see below
                 'serial_number'  => 'required|string|max:100',
                 'class'          => 'nullable|string|max:50',
                 'birthday'       => 'required|date',
@@ -51,7 +51,9 @@ class TempRegistrationController extends Controller
                     'first_name'     => $validated['first_name'],
                     'middle_name'    => $validated['middle_name'] ?? null,
                     'extension_name' => $validated['extension_name'] ?? null,
-                    'rank'           => $validated['rank'],
+                    // only promotions change the rank (owner request 2026-11-30): whatever
+                    // the form sends, the official rank is saved
+                    'rank'           => \App\Support\RankSync::rankFor($request->user()),
                     'class'          => $validated['class'] ?? null,
                     'birthday'       => $validated['birthday'],
                     'birth_place'    => $validated['birth_place'] ?? null,

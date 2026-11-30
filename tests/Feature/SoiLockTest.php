@@ -144,6 +144,42 @@ class SoiLockTest extends TestCase
         $this->assertSame('Ana', DB::table('reinlist_basic_info')->where('serial_number', 'SN-IN')->value('first_name'));
     }
 
+    public function test_the_soi_rank_is_read_only_and_only_the_official_rank_is_saved()
+    {
+        // owner request 2026-11-30: only promotions change the rank
+        $step1 = ['last_name' => 'Inside', 'first_name' => 'Ana', 'rank' => 'CPO', 'birthday' => '1995-02-03'];
+        $this->ana->forceFill(['rank' => 'ASN'])->save(); // actingAs keeps this object, so change it, not just the row
+        $this->actingAs($this->ana)->postJson('/temp-save/step1', $step1)->assertOk();
+        $this->assertSame('ASN', DB::table('reinlist_basic_info')->where('serial_number', 'SN-IN')->value('rank')); // no master rank: the account's
+
+        Personnel::where('serial_number', 'SN-IN')->update(['rank_id' => \App\Models\Rank::where('code', 'SN2')->value('id')]);
+        $this->actingAs($this->ana)->postJson('/temp-save/step1', $step1)->assertOk();
+        $this->assertSame('SN2', DB::table('reinlist_basic_info')->where('serial_number', 'SN-IN')->value('rank')); // the master's
+
+        $this->withSession($this->hr)->postJson("/admin/soi/{$this->ana->id}/step1", $step1)->assertOk();
+        $this->assertSame('SN2', DB::table('reinlist_basic_info')->where('serial_number', 'SN-IN')->value('rank')); // admins cannot change it here either
+        $this->assertSame('SN2', \App\Support\RankSync::rankFor($this->ana->fresh()));
+    }
+
+    public function test_rename_person_changes_every_name_of_that_serial_only_with_apply()
+    {
+        Schema::table('reinlist_basic_info', fn (Blueprint $t) => $t->index('serial_number'));
+        DB::table('reinlist_basic_info')->where('serial_number', 'SN-IN')->update(['last_name' => 'Inside', 'middle_name' => 'B']);
+
+        $this->artisan('pcg:rename-person SN-IN --first=Juan --last="Dela Cruz"')->expectsOutputToContain('Dry run')->assertSuccessful();
+        $this->assertSame('Ana Inside', DB::table('users')->where('serial_number', 'SN-IN')->value('name'));
+
+        $this->artisan('pcg:rename-person SN-IN --first=Juan --last="Dela Cruz" --apply')->assertSuccessful();
+        $this->assertSame('Juan Dela Cruz', DB::table('users')->where('serial_number', 'SN-IN')->value('name'));
+        $p = Personnel::where('serial_number', 'SN-IN')->first();
+        $this->assertSame(['Juan', null, 'Dela Cruz', 'Juan Dela Cruz'], [$p->first_name, $p->middle_name, $p->last_name, $p->full_name]);
+        $soi = DB::table('reinlist_basic_info')->where('serial_number', 'SN-IN')->first();
+        $this->assertSame(['Juan', null, 'Dela Cruz'], [$soi->first_name, $soi->middle_name, $soi->last_name]);
+        $this->assertSame('Ben Outside', DB::table('users')->where('serial_number', 'SN-OUT')->value('name'));
+
+        $this->artisan('pcg:rename-person NOPE --first=A --last=B')->assertFailed();
+    }
+
     public function test_other_admin_roles_and_members_cannot_edit_an_soi()
     {
         $mepcom = OrgUnit::where('code', 'MEPCOM')->first();
