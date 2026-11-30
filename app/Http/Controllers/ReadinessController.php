@@ -28,6 +28,14 @@ class ReadinessController extends Controller
         }
     }
 
+    /** Which list the page shows under the table: a tile or unit-row link (?show=), else who is away. */
+    private function show(Request $request): ?string
+    {
+        $show = (string) $request->query('show', '');
+
+        return in_array($show, ['all', 'available', 'leave', 'deployed', 'training'], true) ? $show : null;
+    }
+
     public function unit(Request $request)
     {
         $m1 = $request->session()->get('unit_role') === UnitUser::ROLE_M1;
@@ -37,7 +45,7 @@ class ReadinessController extends Controller
         $data = Readiness::on($day->toDateString(), fn ($q) => null, $unit);
 
         return view('unit.leave-readiness', $data + [
-            'day' => $day, 'unit' => $unit, 'isM1' => $m1,
+            'day' => $day, 'unit' => $unit, 'isM1' => $m1, 'show' => $this->show($request), 'unitLocked' => !$m1,
             'unitList' => $m1 ? DB::table('users')->whereNotNull('mother_unit')->where('mother_unit', '<>', '')->distinct()->orderBy('mother_unit')->pluck('mother_unit') : collect(),
             'action' => route('unit.leave.readiness'),
         ]);
@@ -58,7 +66,12 @@ class ReadinessController extends Controller
         $units = DB::table('users as u')->whereNotNull('u.mother_unit')->where('u.mother_unit', '<>', '');
         $limit($units);
 
+        // names open the personnel record (only people this admin may see)
+        $personnelIds = $scope->personnelQuery()->whereIn('serial_number', $data['everyone']->pluck('serial')->filter()->all())
+            ->pluck('id', 'serial_number')->mapWithKeys(fn ($id, $s) => [Personnel::normalizeSerial($s) => $id])->all();
+
         return view('admin.leave.readiness', $data + [
+            'show' => $this->show($request), 'unitLocked' => false, 'personnelIds' => $personnelIds,
             'day' => $day, 'unit' => $unit, 'unitList' => $units->distinct()->orderBy('u.mother_unit')->pluck('u.mother_unit'),
             'action' => route('admin.leave.readiness'),
             'scopeName' => $scope->isOrgWide() ? 'all units' : (optional($scope->scopeUnit())->name ?? 'your command'),

@@ -89,6 +89,10 @@ class Readiness
         $t = ['strength' => $units->sum('strength'), 'leave' => $units->sum('leave'), 'training' => $units->sum('training'), 'deployed' => $units->sum('deployed'), 'available' => $units->sum('available')];
         $t['percent'] = $t['strength'] ? (int) round($t['available'] * 100 / $t['strength']) : 0;
 
-        return ['units' => $units, 'people' => $people->where('state', '!=', 'available')->sortBy([['unit', 'asc'], ['state', 'asc'], ['name', 'asc']])->values(), 'totals' => $t];
+        $sorted = $people->sortBy([['unit', 'asc'], ['state', 'asc'], ['name', 'asc']])->values();
+
+        // people: everyone away (the default list); everyone: all members, for the
+        // clickable tiles and unit rows (owner request 2026-11-30)
+        return ['units' => $units, 'people' => $sorted->where('state', '!=', 'available')->values(), 'everyone' => $sorted, 'totals' => $t];
     }
 }
