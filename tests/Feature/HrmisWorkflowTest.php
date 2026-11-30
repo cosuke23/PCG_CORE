@@ -321,6 +321,45 @@ class HrmisWorkflowTest extends TestCase
         $this->assertSame(1, $fresh->trainings()->count());
     }
 
+    public function test_a_promotion_also_updates_the_rank_on_the_account_and_soi()
+    {
+        // owner request 2026-11-30: after a promotion the SOI pages still showed the old rank
+        if (!Schema::hasColumn('users', 'rank')) {
+            Schema::table('users', fn (Blueprint $t) => $t->string('rank')->nullable());
+        }
+        Schema::create('reinlist_basic_info', function (Blueprint $t) {
+            $t->id(); $t->string('serial_number')->nullable(); $t->string('rank')->nullable(); $t->timestamps();
+        });
+        $p = $this->person('MEP-1', $this->mepcom);
+        DB::table('users')->insert(['name' => 'Jo', 'email' => 'jo@x.test', 'password' => 'x', 'serial_number' => 'MEP-1', 'status' => 'Approved', 'rank' => 'PO2']);
+        DB::table('reinlist_basic_info')->insert(['serial_number' => 'MEP-1', 'rank' => 'PO2']);
+        DB::table('users')->insert(['name' => 'Other', 'email' => 'o@x.test', 'password' => 'x', 'serial_number' => 'MEP-2', 'status' => 'Approved', 'rank' => 'PO2']);
+        $po1 = Rank::where('code', 'PO1')->first();
+
+        $this->withSession($this->as('hr_admin', $this->mepcom))
+            ->post("/admin/personnel/{$p->id}/promotions", ['to_rank_id' => $po1->id, 'effective_date' => '2025-07-01'])->assertSessionHas('success');
+
+        $this->assertSame('PO1', DB::table('users')->where('serial_number', 'MEP-1')->value('rank'));
+        $this->assertSame('PO1', DB::table('reinlist_basic_info')->where('serial_number', 'MEP-1')->value('rank'));
+        $this->assertSame('PO2', DB::table('users')->where('serial_number', 'MEP-2')->value('rank'));
+    }
+
+    public function test_rank_sync_command_copies_the_master_rank_only_with_apply()
+    {
+        if (!Schema::hasColumn('users', 'rank')) {
+            Schema::table('users', fn (Blueprint $t) => $t->string('rank')->nullable());
+        }
+        $this->person('MEP-1', $this->mepcom); // PO2 in the master
+        DB::table('users')->insert(['name' => 'Jo', 'email' => 'jo@x.test', 'password' => 'x', 'serial_number' => 'MEP-1', 'status' => 'Approved', 'rank' => 'ASN']);
+
+        $this->artisan('pcg:rank-sync')->expectsOutputToContain('Dry run')->assertSuccessful();
+        $this->assertSame('ASN', DB::table('users')->where('serial_number', 'MEP-1')->value('rank'));
+
+        $this->artisan('pcg:rank-sync --apply')->assertSuccessful();
+        $this->assertSame('PO2', DB::table('users')->where('serial_number', 'MEP-1')->value('rank'));
+        $this->artisan('pcg:rank-sync')->expectsOutputToContain('already')->assertSuccessful();
+    }
+
     // ------------------------------------------------------------ reports
 
     public function test_reports_respect_scope_and_export_csv()
