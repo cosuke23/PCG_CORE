@@ -1,7 +1,8 @@
 /*
  * PCG_CORE UI behaviours (no dependencies). Loaded with `defer`.
  *
- *  - <button data-pcg-toggle-password="inputId">  show / hide a password field
+ *  - <button data-pcg-toggle-password="inputId">  show / hide a password field (an <i> inside = eye icon)
+ *  - <input data-pcg-match="inputId">              live "Passwords match" note (#<id>-match), blocks submit until equal
  *  - <form data-pcg-busy>                          disable submit while sending ("Signing in…")
  *  - every other form: the sending button shows a spinner (opt out: data-pcg-no-busy)
  *  - wide <table>s get a horizontal scroll box on small screens
@@ -16,10 +17,35 @@
         button.addEventListener('click', function () {
             var show = input.type === 'password';
             input.type = show ? 'text' : 'password';
-            button.textContent = show ? 'Hide' : 'Show';
+            var icon = button.querySelector('i');
+            if (icon) {
+                // eye icon: open eye = show, crossed eye = hide (2026-11-30)
+                icon.classList.toggle('fa-eye', !show);
+                icon.classList.toggle('fa-eye-slash', show);
+            } else {
+                button.textContent = show ? 'Hide' : 'Show';
+            }
             button.setAttribute('aria-pressed', show ? 'true' : 'false');
             button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
         });
+    });
+
+    // "Type it again" fields: say whether both passwords match while typing, and
+    // keep the form from sending until they do (owner request 2026-11-30).
+    document.querySelectorAll('input[data-pcg-match]').forEach(function (again) {
+        var first = document.getElementById(again.getAttribute('data-pcg-match'));
+        var note = document.getElementById(again.id + '-match');
+        if (!first) return;
+        var check = function () {
+            var same = again.value === first.value;
+            again.setCustomValidity(again.value && !same ? 'The two passwords do not match.' : '');
+            if (!note) return;
+            if (!again.value) { note.textContent = ''; note.removeAttribute('data-state'); return; }
+            note.textContent = same ? 'Passwords match' : 'Passwords do not match yet';
+            note.setAttribute('data-state', same ? 'ok' : 'bad');
+        };
+        again.addEventListener('input', check);
+        first.addEventListener('input', check);
     });
 
     document.querySelectorAll('form[data-pcg-busy]').forEach(function (form) {

@@ -29,13 +29,18 @@
             <div class="pcg-input-group">
                 <input class="pcg-input" type="password" id="password" name="password" autocomplete="new-password" minlength="12" required autofocus
                     @error('password') aria-invalid="true" aria-describedby="form-errors" @enderror>
-                <button type="button" class="pcg-input-group__action" data-pcg-toggle-password="password" aria-pressed="false" aria-label="Show password">Show</button>
+                <button type="button" class="pcg-input-group__action" data-pcg-toggle-password="password" aria-pressed="false" aria-label="Show password"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
             </div>
             <p class="pcg-help">At least 12 characters, with letters and numbers. Different from the temporary password.</p>
         </div>
         <div class="pcg-field">
             <label class="pcg-label" for="password_confirmation">Type it again</label>
-            <input class="pcg-input" type="password" id="password_confirmation" name="password_confirmation" autocomplete="new-password" minlength="12" required>
+            <div class="pcg-input-group">
+                <input class="pcg-input" type="password" id="password_confirmation" name="password_confirmation" autocomplete="new-password" minlength="12" required
+                    data-pcg-match="password" aria-describedby="password_confirmation-match">
+                <button type="button" class="pcg-input-group__action" data-pcg-toggle-password="password_confirmation" aria-pressed="false" aria-label="Show password"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+            </div>
+            <p class="pcg-help pcg-match" id="password_confirmation-match" aria-live="polite"></p>
         </div>
         <button type="submit" class="pcg-btn pcg-btn--primary pcg-btn--block" data-busy-label="Saving…">Save and continue</button>
     </form>
