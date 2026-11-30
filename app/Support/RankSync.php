@@ -50,7 +50,7 @@ class RankSync
         }
         $master = DB::table('personnel')->join('ranks', 'ranks.id', '=', 'personnel.rank_id')
             ->whereNotNull('personnel.serial_number')
-            ->get(['personnel.serial_number', 'personnel.first_name', 'personnel.last_name', 'ranks.code']);
+            ->get(['personnel.serial_number', 'personnel.full_name', 'personnel.first_name', 'personnel.last_name', 'ranks.code']);
         $serials = $master->pluck('serial_number')->all();
         $read = fn (string $table) => Schema::hasTable($table)
             ? DB::table($table)->whereIn('serial_number', $serials)->pluck('rank', 'serial_number')
@@ -60,7 +60,7 @@ class RankSync
 
         return $master->map(fn ($p) => (object) [
             'serial_number' => $p->serial_number,
-            'name' => trim($p->first_name . ' ' . $p->last_name),
+            'name' => trim((string) $p->full_name) !== '' ? trim($p->full_name) : trim($p->first_name . ' ' . $p->last_name),
             'master' => $p->code,
             'account' => $accounts->get($p->serial_number),
             'soi' => $soi->get($p->serial_number),
