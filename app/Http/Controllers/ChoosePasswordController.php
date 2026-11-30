@@ -98,6 +98,40 @@ class ChoosePasswordController extends Controller
         return redirect(self::unitHome())->with('success', 'Your password is set. Use it from now on.');
     }
 
+    // ---------------- members (personnel) ----------------
+
+    public function memberEdit(Request $request)
+    {
+        $user = $request->user();
+        if (!($user->must_change_password ?? false)) {
+            return redirect('/dashboard');
+        }
+
+        return view('auth.choose-password', [
+            'action' => route('member.password.update'),
+            'eyebrow' => 'MEPCOM HRMIS · Personnel',
+            'email' => $user->email,
+            'logout' => route('logout'),
+        ]);
+    }
+
+    public function memberUpdate(Request $request)
+    {
+        $user = $request->user();
+        if (!($user->must_change_password ?? false)) {
+            return redirect('/dashboard');
+        }
+        $request->validate($this->rules());
+        if (Hash::check($request->password, $user->password)) {
+            return back()->withErrors(['password' => 'Choose a password different from the temporary one.']);
+        }
+
+        $user->forceFill(['password' => Hash::make($request->password), 'must_change_password' => false])->save();
+        Log::channel('audit')->info('Member chose a password after an emailed new password', ['user_id' => $user->id]);
+
+        return redirect('/dashboard')->with('success', 'Your password is set. Use it from now on.');
+    }
+
     private static function unitHome(): string
     {
         return session('unit_role') === UnitUser::ROLE_M1 ? '/unit/dashboardM1' : '/unit/dashboard';

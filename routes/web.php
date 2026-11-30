@@ -131,7 +131,11 @@ Route::post('/login/code/resend', [LoginController::class, 'codeResend'])->middl
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'member.device'])->group(function () {
+Route::middleware(['auth', 'member.device', 'member.password'])->group(function () {
+    // emailed new password from HR: choose your own before anything else opens (owner request 2026-11-30)
+    Route::get('/password/new', [\App\Http\Controllers\ChoosePasswordController::class, 'memberEdit'])->name('member.password.edit');
+    Route::post('/password/new', [\App\Http\Controllers\ChoosePasswordController::class, 'memberUpdate'])
+        ->middleware('throttle:member-writes')->name('member.password.update');
     Route::get('/security', [\App\Http\Controllers\SecurityController::class, 'index'])->name('security');
     Route::get('/my-duties', [\App\Http\Controllers\DutyRosterController::class, 'mine'])->name('duties');
     Route::get('/recall/{id}', [\App\Http\Controllers\RecallController::class, 'member'])->whereNumber('id')->name('recall.show');
@@ -247,6 +251,9 @@ Route::middleware(['admin.session', 'admin.audit'])->group(function () {
         Route::get('/admin/dashboard', [AdminController::class, 'dashboard'])->name('admin.dashboard');
         Route::post('/admin/approve/{id}', [AdminController::class, 'approve']);
         Route::post('/admin/reject/{id}', [AdminController::class, 'reject']);
+        // email a member a new random password (they choose their own at the next sign-in)
+        Route::post('/admin/members/{id}/password', [AdminController::class, 'emailMemberPassword'])
+            ->whereNumber('id')->middleware('throttle:member-writes')->name('admin.members.password');
 
         Route::get('/admin/hr-analytics', [HRAnalyticsController::class, 'index'])
             ->name('admin.hr-analytics');

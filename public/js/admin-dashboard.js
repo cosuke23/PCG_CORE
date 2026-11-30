@@ -125,6 +125,13 @@
         var st = document.getElementById('modalStatus');
         st.textContent = user.status || 'Unknown';
         st.className = 'ad-pill ad-pill--' + statusKey(user.status);
+        // "Email new password" for approved accounts with an email (they are the ones who can sign in)
+        var pw = document.getElementById('modalPasswordForm');
+        if (pw) {
+            var can = statusKey(user.status) === 'approved' && !!user.email && !!user.id;
+            pw.hidden = !can;
+            pw.action = can ? '/admin/members/' + encodeURIComponent(user.id) + '/password' : '';
+        }
         if (typeof modal.showModal === 'function') modal.showModal(); else modal.setAttribute('open', '');
     }
     if (modal) {

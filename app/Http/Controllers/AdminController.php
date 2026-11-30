@@ -163,6 +163,46 @@ class AdminController extends Controller
     }
 
     // Approve a user
+    /**
+     * Email a member a new random password from the registration card (owner request
+     * 2026-11-30): no old password needed; they must choose their own at the next
+     * sign-in (EnsureMemberPasswordChosen). Approved accounts only, since pending and
+     * rejected ones cannot sign in. If the email fails, nothing changes.
+     */
+    public function emailMemberPassword($id)
+    {
+        $user = User::findOrFail($id);
+        $back = fn (string $kind, string $msg) => request()->expectsJson()
+            ? response()->json(['message' => $msg], $kind === 'success' ? 200 : 422)
+            : back()->with($kind, $msg);
+
+        if (strcasecmp(trim((string) $user->status), 'approved') !== 0) {
+            return $back('error', 'Only approved accounts can sign in, so no password was sent.');
+        }
+        if (trim((string) $user->email) === '') {
+            return $back('error', 'This account has no email address.');
+        }
+        if ($problem = \App\Support\TemporaryPassword::mailProblem()) {
+            return $back('error', $problem);
+        }
+        if (!\App\Support\TemporaryPassword::flagReady('users')) {
+            return $back('error', 'Run the database update first (deploy with -Migrate).');
+        }
+
+        $password = \App\Support\TemporaryPassword::generate();
+        try {
+            DB::transaction(function () use ($user, $password) {
+                $user->forceFill(['password' => \Illuminate\Support\Facades\Hash::make($password), 'must_change_password' => true])->save();
+                \App\Support\TemporaryPassword::send($user->email, $user->name, $password, route('login'), 'MEPCOM HRMIS', true);
+            });
+        } catch (\RuntimeException $e) {
+            return $back('error', 'The password was not changed. ' . $e->getMessage());
+        }
+        \App\Support\AdminAudit::record('member.password_emailed', 'user #' . $user->id);
+
+        return $back('success', "A new temporary password was emailed to {$user->email}. They must choose their own password at their next sign-in.");
+    }
+
     public function approve($id)
     {
         if (!Session::get('admin_logged_in')) {

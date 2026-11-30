@@ -308,6 +308,16 @@
                 <div><dt>Mother unit</dt><dd id="modalMother"></dd></div>
                 <div><dt>Registered</dt><dd id="modalCreated"></dd></div>
             </dl>
+            {{-- shown for approved accounts (admin-dashboard.js sets the action) --}}
+            <form id="modalPasswordForm" method="POST" action="" class="ad-dialog__actions" hidden>
+                @csrf
+                <button type="submit" class="pcg-btn pcg-btn--secondary"
+                        data-pcg-confirm="A new temporary password goes to this member's email. Their current password stops working, and they must choose their own at the next sign-in."
+                        data-pcg-confirm-title="Email a new password" data-pcg-confirm-ok="Email new password">
+                    <i class="fa-solid fa-key" aria-hidden="true"></i> Email new password
+                </button>
+                <p class="ad-faint">No old password needed. They choose their own when they sign in.</p>
+            </form>
         </div>
     </dialog>
 
