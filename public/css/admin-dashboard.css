@@ -280,3 +280,8 @@
 .ad-rank__bar { display: block; height: 8px; margin-top: 6px; border-radius: 999px; background: var(--c-bar-track); overflow: hidden; }
 .ad-rank__bar span { display: block; height: 100%; width: var(--w, 0%); border-radius: inherit; background: linear-gradient(90deg, var(--c-accent), color-mix(in srgb, var(--c-accent) 55%, #818cf8)); }
 .ad-delta--flat { background: var(--c-accent-soft); color: var(--c-muted); }
+
+/* member card: Email new password (2026-11-30) */
+.ad-dialog__actions { display: grid; justify-items: center; gap: 6px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--c-line-soft); text-align: center; }
+.ad-dialog__actions[hidden] { display: none; }
+.ad-dialog__actions .ad-faint { margin: 0; font-size: .82rem; }

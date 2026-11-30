@@ -61,6 +61,7 @@ class Kernel extends HttpKernel
         'admin.can' => \App\Http\Middleware\EnsureAdminCan::class,
         'soi.open' => \App\Http\Middleware\EnsureSoiOpen::class,
         'member.device' => \App\Http\Middleware\TrackMemberDevice::class,
+        'member.password' => \App\Http\Middleware\EnsureMemberPasswordChosen::class,
         'admin.audit' => \App\Http\Middleware\AuditAdminRequests::class,
         'unit.session' => \App\Http\Middleware\EnsureUnitSession::class,
         'unit.m1' => \App\Http\Middleware\EnsureUnitM1::class,

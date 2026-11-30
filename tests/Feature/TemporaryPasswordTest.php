@@ -156,6 +156,54 @@ class TemporaryPasswordTest extends TestCase
         $this->assertTrue(Hash::check('checker-pass-2026', $row->password));
     }
 
+    private function member(string $status = 'Approved'): \App\Models\User
+    {
+        if (!Schema::hasTable('users')) {
+            Schema::create('users', function (Blueprint $t) {
+                $t->id(); $t->string('name'); $t->string('email'); $t->string('password')->nullable(); $t->string('serial_number')->nullable();
+                $t->string('status')->nullable(); $t->rememberToken(); $t->timestamps();
+            });
+            (require base_path('database/migrations/2026_11_30_000001_add_must_change_password_to_users.php'))->up();
+            app()->forgetInstance('pcg.must_change_password.users');
+        }
+
+        return \App\Models\User::forceCreate(['name' => 'Juan Dela Cruz', 'email' => 'juan' . uniqid() . '@example.test', 'password' => Hash::make('old-password-123'), 'serial_number' => 'S-' . uniqid(), 'status' => $status]);
+    }
+
+    public function test_hr_emails_a_member_a_new_password_without_the_old_one()
+    {
+        // owner request 2026-11-30: "Email new password" on the registration card
+        $juan = $this->member();
+        $this->withSession($this->asSuper())->post("/admin/members/{$juan->id}/password")->assertSessionHas('success');
+
+        $mail = $this->sentTo($juan->email);
+        $juan->refresh();
+        $this->assertTrue(Hash::check($mail->password, $juan->password));
+        $this->assertFalse(Hash::check('old-password-123', $juan->password));
+        $this->assertTrue($juan->must_change_password);
+        $this->assertStringNotContainsString($mail->password, (string) DB::table('admin_audit_logs')->get()->toJson());
+
+        $pending = $this->member('Pending');
+        $this->withSession($this->asSuper())->post("/admin/members/{$pending->id}/password")->assertSessionHas('error');
+        $this->assertFalse((bool) $pending->fresh()->must_change_password);
+    }
+
+    public function test_a_member_with_an_emailed_password_must_choose_their_own_first()
+    {
+        $juan = $this->member();
+        $juan->forceFill(['password' => Hash::make('TempPass12345'), 'must_change_password' => true])->save();
+
+        $this->actingAs($juan)->get('/security')->assertRedirect('/password/new');
+        $this->actingAs($juan)->get('/password/new')->assertOk()->assertSee('Save and continue');
+        $this->actingAs($juan)->post('/password/new', ['password' => 'TempPass12345', 'password_confirmation' => 'TempPass12345'])->assertSessionHasErrors('password');
+        $this->actingAs($juan)->post('/password/new', ['password' => 'MyOwnPass2026', 'password_confirmation' => 'MyOwnPass2026'])->assertRedirect('/dashboard');
+
+        $juan->refresh();
+        $this->assertFalse($juan->must_change_password);
+        $this->assertTrue(Hash::check('MyOwnPass2026', $juan->password));
+        $this->actingAs($juan)->get('/password/new')->assertRedirect('/dashboard');
+    }
+
     public function test_forms_no_longer_ask_for_a_password()
     {
         $html = $this->withSession($this->asSuper())->get('/admin/accounts')->assertOk()->getContent();
