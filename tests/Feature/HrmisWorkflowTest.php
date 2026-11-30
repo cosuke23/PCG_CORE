@@ -352,7 +352,7 @@ class HrmisWorkflowTest extends TestCase
         $this->person('MEP-1', $this->mepcom); // PO2 in the master
         DB::table('users')->insert(['name' => 'Jo', 'email' => 'jo@x.test', 'password' => 'x', 'serial_number' => 'MEP-1', 'status' => 'Approved', 'rank' => 'ASN']);
 
-        $this->artisan('pcg:rank-sync')->expectsOutputToContain('Dry run')->assertSuccessful();
+        $this->artisan('pcg:rank-sync')->expectsOutputToContain('Person MEP-1')->expectsOutputToContain('Dry run')->assertSuccessful();
         $this->assertSame('ASN', DB::table('users')->where('serial_number', 'MEP-1')->value('rank'));
 
         $this->artisan('pcg:rank-sync --apply')->assertSuccessful();
