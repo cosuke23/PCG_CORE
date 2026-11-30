@@ -18,6 +18,26 @@ class RankSync
     /** Tables and the column that holds the rank code, matched by serial_number. */
     private const TARGETS = ['users' => 'rank', 'reinlist_basic_info' => 'rank'];
 
+    /**
+     * The member's official rank: the personnel master's when they have a record there,
+     * else the rank on the account (set at registration). SOI step 1 shows this read-only
+     * and saves only this (owner request 2026-11-30: only promotions change the rank).
+     */
+    public static function rankFor(object $user): ?string
+    {
+        $serial = $user->serial_number ?? null;
+        if ($serial && Schema::hasTable('personnel') && Schema::hasTable('ranks')) {
+            $code = DB::table('personnel')->join('ranks', 'ranks.id', '=', 'personnel.rank_id')
+                ->where('personnel.serial_number', $serial)->value('ranks.code');
+            if ($code) {
+                return $code;
+            }
+        }
+        $rank = trim((string) ($user->rank ?? ''));
+
+        return $rank !== '' ? $rank : null;
+    }
+
     /** Copy one serial's rank code to the account and the SOI. Returns rows changed per table. */
     public static function apply(string $serial, string $code): array
     {

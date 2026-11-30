@@ -131,34 +131,9 @@
                         <div class="soi-grid soi-grid--3">
                             <label class="soi-field">
                                 <span class="pcg-label">Current rank</span>
-                                <select x-model="basic.rank" required class="pcg-input">
-                                    <option value="" disabled>Select Rank</option>
-                                    @if ($user->registration_type === 'non_officer')
-                                        <option value="ASN">Apprentice Seaman (ASN)</option>
-                                        <option value="SN2">Seaman Second Class (SN2)</option>
-                                        <option value="SN1">Seaman First Class (SN1)</option>
-                                        <option value="ASW">Apprentice Seawoman (ASW)</option>
-                                        <option value="SW2">Seawoman Second Class (SW2)</option>
-                                        <option value="SW1">Seawoman First Class (SW1)</option>
-                                        <option value="PO3">Petty Officer Third Class (PO3)</option>
-                                        <option value="PO2">Petty Officer Second Class (PO2)</option>
-                                        <option value="PO1">Petty Officer First Class (PO1)</option>
-                                        <option value="CPO">Chief Petty Officer (CPO)</option>
-                                        <option value="SCPO">Senior Chief Petty Officer (SCPO)</option>
-                                        <option value="MCPO">Master Chief Petty Officer (MCPO)</option>
-                                        <option value="FMCPO">First Master Chief Petty Officer (FMCPO)</option>
-                                    @elseif($user->registration_type === 'officer')
-                                        <option value="ENS">Ensign (ENS)</option>
-                                        <option value="LTJG">Lieutenant Junior Grade (LTJG)</option>
-                                        <option value="LT">Lieutenant (LT)</option>
-                                        <option value="LCDR">Lieutenant Commander (LCDR)</option>
-                                        <option value="CDR">Commander (CDR)</option>
-                                        <option value="CAPT">Captain (CAPT)</option>
-                                        <option value="RADM">Rear Admiral (RADM)</option>
-                                        <option value="VADM">Vice Admiral (VADM)</option>
-                                        <option value="ADM">Admiral (ADM)</option>
-                                    @endif
-                                </select>
+                                @php($officialRank = \App\Support\RankSync::rankFor($user))
+                                <input type="text" class="pcg-input soi-readonly" value="{{ $officialRank ?? 'Not set' }}" readonly aria-describedby="soi-rank-note">
+                                <small id="soi-rank-note" class="pcg-help">Changed only by a promotion recorded by HR.</small>
                             </label>
                             <label class="soi-field">
                                 <span class="pcg-label">Serial number</span>
@@ -1672,7 +1647,7 @@
                     first_name: @json($reinlistData->first_name ?? ''),
                     middle_name: @json($reinlistData->middle_name ?? ''),
                     extension_name: @json($reinlistData->extension_name ?? ''),
-                    rank: @json($reinlistData->rank ?? ''),
+                    rank: @json(\App\Support\RankSync::rankFor($user) ?? ''),
                     class: @json($reinlistData->m_class ?? ''),
                     serial_number: @json($reinlistData->rbi_serial_number ?? ''),
                     birthday: @json($reinlistData->birthday ?? ''),
