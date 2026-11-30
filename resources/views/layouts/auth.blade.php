@@ -14,6 +14,8 @@
     @include('partials.share-meta')
     <link rel="icon" href="{{ asset('favicon.ico') }}">
     <link rel="stylesheet" href="{{ asset('vendor/inter/inter.css') }}">
+    {{-- self-hosted icons (eye toggles on password fields) --}}
+    <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
     <link rel="stylesheet" href="{{ \App\Support\Asset::v('css/pcg-ui.css') }}">
     @hasSection('glass')
         {{-- member theme (pages set @section('glass', '1')): same look as the personnel portal --}}

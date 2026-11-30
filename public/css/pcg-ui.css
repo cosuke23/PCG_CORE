@@ -1569,3 +1569,9 @@ button[aria-busy="true"]:not(.pcg-btn)::before {
 .pcg-confirm p { margin: 0; color: var(--pcg-text-muted); }
 .pcg-confirm__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--pcg-space-2); margin-top: var(--pcg-space-2); }
 @media (prefers-reduced-motion: reduce) { .pcg-confirm[open] { animation: none; } }
+
+/* live "Passwords match" note under a Type-it-again field (pcg-ui.js data-pcg-match, 2026-11-30) */
+.pcg-match:empty { display: none; }
+body .pcg-help.pcg-match[data-state="ok"] { color: var(--g-ok, var(--pcg-success-700)); font-weight: 600; }
+body .pcg-help.pcg-match[data-state="bad"] { color: var(--g-danger, var(--pcg-danger-700)); font-weight: 600; }
+.pcg-match[data-state="ok"]::before { content: "\2713  "; }
