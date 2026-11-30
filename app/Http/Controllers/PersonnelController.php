@@ -163,9 +163,13 @@ class PersonnelController extends Controller
             $rank = Rank::find($data['to_rank_id']);
             \App\Models\Promotion::create($data + ['personnel_id' => $person->id, 'from_rank_id' => $person->rank_id, 'created_by' => session('admin_user_id')]);
             $person->update(['rank_id' => $rank->id, 'rank_date' => $data['effective_date'], 'classification' => $rank->classification, 'updated_by' => session('admin_user_id')]);
+            // the account and the SOI show the new rank too (App\Support\RankSync)
+            if ($person->serial_number) {
+                \App\Support\RankSync::apply($person->serial_number, $rank->code);
+            }
         });
 
-        return redirect()->route('admin.personnel.show', $personnel->id)->with('success', 'Promotion recorded. The previous rank is kept in the rank history.');
+        return redirect()->route('admin.personnel.show', $personnel->id)->with('success', 'Promotion recorded. The new rank also shows on the member\'s account and SOI; the previous rank is kept in the rank history.');
     }
 
     public function addTraining(Request $request, Personnel $personnel)
