@@ -207,6 +207,28 @@ class LeaveExtrasTest extends TestCase
         $this->withSession($this->m1)->get('/unit/leave/readiness')->assertOk()->assertSee('1 of 3 members are available today')->assertSee('NOCOP');
     }
 
+    public function test_readiness_numbers_open_the_list_of_those_people()
+    {
+        // owner request 2026-11-30: tiles and unit rows are clickable
+        DB::table('leave_requests')->insert(['user_id' => $this->ana->id, 'serial_number' => 'SN-A', 'leave_type' => 'rnr',
+            'start_date' => '2026-11-19', 'end_date' => '2026-11-22', 'days' => 4, 'status' => 'approved', 'created_at' => now(), 'updated_at' => now()]);
+
+        $page = $this->withSession($this->unit)->get('/unit/leave/readiness');
+        $page->assertOk()->assertSee('show=leave', false)->assertSee('show=available', false)->assertSee('See who');
+
+        $this->withSession($this->unit)->get('/unit/leave/readiness?show=leave')->assertOk()
+            ->assertSee('1 member is on leave in MEPLEF today')->assertSee('Ana Reyes')->assertDontSee('Carl Santos');
+        $this->withSession($this->unit)->get('/unit/leave/readiness?show=available')->assertOk()
+            ->assertSee('1 member is available in MEPLEF today')->assertSee('Carl Santos')->assertDontSee('Ana Reyes');
+        // an own-unit checker never sees another unit, whatever the link says
+        $this->withSession($this->unit)->get('/unit/leave/readiness?show=all&unit=NOCOP')->assertOk()
+            ->assertSee('Carl Santos')->assertDontSee('Ben Cruz');
+        // M1 opens one unit's row
+        $this->withSession($this->m1)->get('/unit/leave/readiness?show=all&unit=NOCOP')->assertOk()
+            ->assertSee('1 member is in the strength in NOCOP today')->assertSee('Ben Cruz')->assertDontSee('Carl Santos');
+        $this->withSession($this->unit)->get('/unit/leave/readiness?show=bogus')->assertOk()->assertSee('away today');
+    }
+
     // ---------------------------------------------------------------- monthly summary and CSV
 
     private function reportLeave(): void
