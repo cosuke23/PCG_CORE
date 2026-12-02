@@ -119,6 +119,9 @@ Activating a rule needs: a new version with text, a source, page or section, eff
 - Attachments are AES-256-GCM (`SecureFiles`) under `config('pcg.document_root')/unit-cases/{case}`, served after the access check. Downloads are audited.
 - Legal hold and retention-until on each case; nothing is deleted by this module.
 - Exports carry as-of time (Asia/Manila) and filters, neutralize spreadsheet formulas, show restricted references as "(restricted)", and are audited.
+- Handoffs: a member limited to part of the organization sees and works only handoffs whose originating case is about someone in that part; acknowledging or completing twice records nothing more.
+- Beneficiary verification is recorded by a recorder who did not prepare or submit the case. Placing or lifting a legal hold needs a reason (kept in the case history).
+- The sidebar shows each unit the account belongs to with that unit's pages; super admins also get the units overview and settings.
 - Notifications say only "REF is waiting: step", with no personal details.
 
 ## Deploy and rollback

@@ -493,4 +493,43 @@ class FunctionalUnitsTest extends TestCase
             ->assertSee('Coast Guard Commendation Ribbon')->assertSee('Declared in the SOI')->assertSee('AFP Medal')->assertSee('Outstanding Volunteer')
             ->assertDontSee('Not this person')->assertDontSee('00:00:00');
     }
+
+    public function test_handoffs_respect_scope_and_are_not_recorded_twice_and_beneficiary_needs_another_verifier()
+    {
+        $this->person('HS-IN', $this->mssc);
+        $this->person('HS-OUT', $this->mepcom);
+        $p = $this->staff('RBAS', 'processor,recorder');
+        $in = $this->create($p, 'RBAS', ['type' => 'rbas_claim', 'serial_number' => 'HS-IN', 'claim_type' => 'benefit_claim']);
+        $out = $this->create($p, 'RBAS', ['type' => 'rbas_claim', 'serial_number' => 'HS-OUT', 'claim_type' => 'benefit_claim']);
+        foreach ([$in, $out] as $id) {
+            $this->withSession($this->sess($p))->post("/admin/units/RBAS/cases/{$id}/handoff", ['purpose' => 'service_history', 'to_unit' => 'PMC'])->assertSessionHas('success');
+        }
+        $hIn = DB::table('unit_handoffs')->where('case_id', $in)->value('id');
+        $hOut = DB::table('unit_handoffs')->where('case_id', $out)->value('id');
+
+        $scoped = $this->staff('PMC', 'processor', $this->mssc);
+        $s = $this->sess($scoped);
+        $this->withSession($s)->get('/admin/units/PMC/handoffs')->assertOk()->assertSee('HS-IN')->assertDontSee('HS-OUT');
+        $this->withSession($s)->get('/admin/units/PMC')->assertOk();
+        $this->withSession($s)->post("/admin/units/PMC/handoffs/{$hOut}/acknowledge")->assertNotFound();
+        $this->withSession($s)->post("/admin/units/PMC/handoffs/{$hIn}/acknowledge")->assertSessionHas('success');
+        $this->withSession($s)->post("/admin/units/PMC/handoffs/{$hIn}/acknowledge")->assertSessionHas('error');
+        $this->assertSame(1, DB::table('unit_case_events')->where('case_id', $in)->where('code', 'handoff.acknowledged')->count());
+        $this->withSession($s)->post("/admin/units/PMC/handoffs/{$hIn}/complete", ['attach_history' => 1])->assertSessionHas('success');
+        $this->withSession($s)->post("/admin/units/PMC/handoffs/{$hIn}/complete")->assertSessionHas('error');
+        $this->assertStringContainsString('HS-IN', (string) DB::table('unit_handoffs')->where('id', $hIn)->value('response'));
+
+        // the preparer cannot verify a beneficiary of their own case; another recorder can
+        $this->withSession($this->sess($p))->post("/admin/units/RBAS/cases/{$in}/beneficiaries", ['name' => 'Maria', 'relationship' => 'Spouse'])->assertSessionHas('success');
+        $ben = DB::table('unit_case_beneficiaries')->value('id');
+        $this->withSession($this->sess($p))->post("/admin/units/RBAS/cases/{$in}/beneficiaries/{$ben}", ['status' => 'verified', 'reference' => 'Cert 1'])->assertSessionHasErrors('status');
+        $this->withSession($this->sess($this->staff('RBAS', 'recorder')))->post("/admin/units/RBAS/cases/{$in}/beneficiaries/{$ben}", ['status' => 'verified', 'reference' => 'Cert 1'])->assertSessionHas('success');
+        $this->assertSame('verified', DB::table('unit_case_beneficiaries')->where('id', $ben)->value('status'));
+
+        // legal hold needs a reason
+        $head = $this->staff('RBAS', 'head');
+        $this->withSession($this->sess($head))->post("/admin/units/RBAS/cases/{$in}/legal-hold", ['legal_hold' => 1])->assertSessionHasErrors('reason');
+        $this->withSession($this->sess($head))->post("/admin/units/RBAS/cases/{$in}/legal-hold", ['legal_hold' => 1, 'reason' => 'Pending claim dispute'])->assertSessionHas('success');
+        $this->assertTrue((bool) DB::table('unit_cases')->where('id', $in)->value('legal_hold'));
+    }
 }
