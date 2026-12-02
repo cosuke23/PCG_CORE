@@ -194,16 +194,16 @@ class UnitCases
     private static function applicant(array $in): int
     {
         $key = mb_strtolower(preg_replace('/[^a-z0-9]/i', '', $in['last_name'] . '|' . $in['first_name'] . '|' . ($in['middle_name'] ?? ''))) . '|' . $in['birth_date'];
-        $existing = DB::table('applicants')->where('match_key', $key)->first();
+        $existing = DB::table('hrpc_applicants')->where('match_key', $key)->first();
         if ($existing) {
-            DB::table('applicants')->where('id', $existing->id)->update(array_filter([
+            DB::table('hrpc_applicants')->where('id', $existing->id)->update(array_filter([
                 'email' => $in['email'] ?? null, 'contact_number' => $in['contact_number'] ?? null,
             ]) + ['updated_at' => now()]);
 
             return $existing->id;
         }
 
-        return DB::table('applicants')->insertGetId([
+        return DB::table('hrpc_applicants')->insertGetId([
             'last_name' => $in['last_name'], 'first_name' => $in['first_name'], 'middle_name' => $in['middle_name'] ?? null,
             'suffix' => $in['suffix'] ?? null, 'birth_date' => $in['birth_date'], 'email' => $in['email'] ?? null,
             'contact_number' => $in['contact_number'] ?? null, 'match_key' => $key, 'created_at' => now(), 'updated_at' => now(),
@@ -373,7 +373,7 @@ class UnitCases
         if ($rankId && !Rank::whereKey($rankId)->exists()) {
             throw ValidationException::withMessages(['rank_id' => 'Choose a valid rank.']);
         }
-        $applicant = DB::table('applicants')->where('id', $case->applicant_id)->lockForUpdate()->first();
+        $applicant = DB::table('hrpc_applicants')->where('id', $case->applicant_id)->lockForUpdate()->first();
         if (!$applicant) {
             throw ValidationException::withMessages(['action' => 'The applicant record is missing.']);
         }
@@ -398,7 +398,7 @@ class UnitCases
                 'service_status' => 'active', 'source' => 'hrpc', 'created_by' => $adminId,
             ]);
         }
-        DB::table('applicants')->where('id', $applicant->id)->update(['personnel_id' => $person->id, 'linked_at' => now(), 'linked_case_id' => $case->id, 'updated_at' => now()]);
+        DB::table('hrpc_applicants')->where('id', $applicant->id)->update(['personnel_id' => $person->id, 'linked_at' => now(), 'linked_case_id' => $case->id, 'updated_at' => now()]);
         $payload = ['personnel_id' => $person->id, 'name' => $person->full_name, 'serial_number' => $person->serial_number,
             'category' => $case->category, 'effective_date' => $effective, 'order_reference' => trim((string) $in['reference'])];
         UnitHandoffs::send($case, 'PMC', 'hrpc_appointment', $payload, $adminId);
