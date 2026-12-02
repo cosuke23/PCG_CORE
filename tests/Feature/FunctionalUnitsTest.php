@@ -466,4 +466,31 @@ class FunctionalUnitsTest extends TestCase
         $this->assertStringContainsString('All units', $super);
         $this->assertStringContainsString('Units, staff and policies', $super);
     }
+
+    public function test_career_profile_lists_awards_with_their_source()
+    {
+        $person = $this->person('AW-1', $this->mepcom);
+        foreach (['reinlist_cg_awards_decorations' => true, 'reinlist_awards' => false, 'reinlist_civilian_awards' => false] as $table => $adj) {
+            Schema::create($table, function (Blueprint $t) use ($adj, $table) {
+                $t->id(); $t->string('serial_number')->nullable(); $t->unsignedBigInteger('applicant_id')->nullable();
+                if ($table === 'reinlist_awards') { $t->string('category')->nullable(); }
+                $t->string('type')->nullable(); $t->string('authority')->nullable();
+                if ($adj) { $t->unsignedBigInteger('added_by')->nullable(); }
+                $t->timestamps();
+            });
+        }
+        DB::table('reinlist_cg_awards_decorations')->insert([
+            ['serial_number' => 'aw-1', 'type' => 'Coast Guard Bronze Cross Medal', 'authority' => 'GO 12', 'added_by' => 1],
+            ['serial_number' => 'AW-1', 'type' => 'Coast Guard Commendation Ribbon', 'authority' => null, 'added_by' => null],
+            ['serial_number' => 'OTHER', 'type' => 'Not this person', 'authority' => null, 'added_by' => 1],
+        ]);
+        DB::table('reinlist_awards')->insert(['serial_number' => 'AW-1', 'category' => 'Military', 'type' => 'AFP Medal', 'authority' => 'GHQ']);
+        DB::table('reinlist_civilian_awards')->insert(['serial_number' => 'AW-1', 'type' => 'Outstanding Volunteer', 'authority' => 'LGU']);
+
+        $cmc = $this->staff('CMC', 'viewer');
+        $this->withSession($this->sess($cmc))->get("/admin/units/CMC/career/{$person->id}")->assertOk()
+            ->assertSee('4 awards and decorations')->assertSee('Coast Guard Bronze Cross Medal')->assertSee('Recorded by the Adjutant')
+            ->assertSee('Coast Guard Commendation Ribbon')->assertSee('Declared in the SOI')->assertSee('AFP Medal')->assertSee('Outstanding Volunteer')
+            ->assertDontSee('Not this person')->assertDontSee('00:00:00');
+    }
 }
