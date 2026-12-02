@@ -377,6 +377,37 @@ class FunctionalUnitsTest extends TestCase
         $this->assertSame('New promotion dossier', \App\Support\Units\UnitCases::newLabel('Promotion dossier'));
     }
 
+    public function test_staffing_readiness_shows_steps_one_person_cannot_take()
+    {
+        // as provisioned on Hermes: one account per unit holding every non-sensitive role
+        $only = $this->staff('CMC', 'head,processor,reviewer,approver,recorder');
+        $r = \App\Support\Units\UnitAccess::readiness('CMC');
+        $this->assertFalse($r['ready']);
+        $this->assertSame([], $r['missing']);
+        $this->assertContains('Promotion dossier: "Record approval by the approving authority" needs a second person', $r['same_person']);
+        $this->assertContains('Promotion dossier: "Record Promotion Order" needs a second person', $r['same_person']);
+        $this->withSession($this->sess($only))->get('/admin/units/CMC')->assertOk()->assertSee('a second staff member in CMC');
+
+        // a second reviewer/recorder is not enough: only the preparer could still approve
+        $this->staff('CMC', 'reviewer,recorder');
+        $this->assertSame(['Promotion dossier: "Record approval by the approving authority" needs a second person'], \App\Support\Units\UnitAccess::readiness('CMC')['same_person']);
+        // a second approver who did not prepare it: every step can run
+        $this->staff('CMC', 'approver');
+        $r = \App\Support\Units\UnitAccess::readiness('CMC');
+        $this->assertSame([], $r['same_person']);
+        $this->assertTrue($r['ready']);
+
+        // PMC: restricted absence cases need sensitive handlers for every step
+        $this->staff('PMC', 'head,processor,reviewer,approver,recorder');
+        $r = \App\Support\Units\UnitAccess::readiness('PMC');
+        $this->assertTrue($r['needs_handlers']);
+        $this->assertSame(0, $r['handlers']);
+        $this->assertContains('Absence case: filing a case needs a processor (who is also a sensitive handler)', $r['missing']);
+
+        $this->withSession($this->sess($this->account(AdminUser::ROLE_SUPER)))->get('/admin/units-admin')->assertOk()
+            ->assertSee('need more staff before every step can run')->assertSee('Absence case: filing a case needs a processor');
+    }
+
     public function test_rbas_approval_is_not_payment()
     {
         $this->person('RT-1', $this->mepcom);

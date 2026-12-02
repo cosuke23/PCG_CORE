@@ -20,6 +20,11 @@
             </div>
         </div>
 
+        @if ($samePerson)
+            <div class="pcg-alert pcg-alert--warning" role="status">
+                <strong>{{ count($samePerson) }} {{ count($samePerson) === 1 ? 'step needs' : 'steps need' }} a second staff member in {{ $unit->code }}.</strong> The person who prepares a case cannot also approve or record it, so with the current staff these steps stay blocked: {{ implode('; ', array_slice($samePerson, 0, 4)) }}{{ count($samePerson) > 4 ? '; and ' . (count($samePerson) - 4) . ' more' : '' }}. A super admin adds staff on Units, staff and policies.
+            </div>
+        @endif
         @if ($blocked)
             <div class="pcg-alert pcg-alert--warning" role="status">
                 <strong>Configuration needed:</strong> no staff member holds {{ implode(', ', $blocked) }} in {{ $unit->code }}. Steps that need these roles are blocked until a super admin assigns them; nobody is given approval authority automatically.

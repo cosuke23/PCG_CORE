@@ -53,7 +53,7 @@ As of 2026-12-01, **no rule is [VERIFIED]**. The official sites refused automate
 - `must_change_password` is set. After the normal second sign-in step (emailed code), the account must choose its own password before any page opens.
 - **Idempotent.** A second run creates nothing and never resets a password. An email already used by another account (any other role) is reported as **CONFLICT** and left unchanged, so no account is taken over.
 - A `service_unit` account sees only the Functional units section. Every other admin page returns 403.
-- Head roles alone cannot approve or record their own case: separation of duties still applies (not the preparer or submitter, not whoever recorded the earlier step). With one account per unit, approval steps show **Blocked** until a second staff member holds that role. Add staff on `/admin/units-admin` (create the admin account first with role "Functional unit staff").
+- Head roles alone cannot approve or record their own case: separation of duties still applies (not the preparer or submitter, not whoever recorded the earlier step). With one account per unit, approval steps show **Blocked** until a second staff member holds that role. Add staff on `/admin/units-admin` (create the admin account first with role "Functional unit staff"). The first card there (staffing readiness) lists, per unit, each step that still needs a person or a second person.
 
 ## Roles and permissions matrix
 

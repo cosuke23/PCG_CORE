@@ -180,4 +180,69 @@ class UnitAccess
 
         return true;
     }
+
+    /**
+     * Staffing readiness of a unit, from the workflows in config('pcg_units.case_types'):
+     * steps nobody can take (no active member holds the role; restricted case types need
+     * sensitive handlers), and steps only the same person could take, which separation of
+     * duties refuses (not the preparer, not whoever recorded the earlier step). Nothing is
+     * filled in automatically; this only says what a super admin still has to assign.
+     *
+     * @return array{staff: int, handlers: int, needs_handlers: bool, missing: list<string>, same_person: list<string>, ready: bool}
+     */
+    public static function readiness(string $code): array
+    {
+        $unit = self::unit($code);
+        $holders = [];
+        $staff = [];
+        if ($unit) {
+            foreach (DB::table('functional_unit_members')->where('functional_unit_id', $unit->id)->where('is_active', true)->get(['admin_user_id', 'roles']) as $m) {
+                $staff[(int) $m->admin_user_id] = true;
+                foreach (self::expand(explode(',', (string) $m->roles)) as $r) {
+                    $holders[$r][] = (int) $m->admin_user_id;
+                }
+            }
+        }
+        $handlers = array_values(array_unique($holders['sensitive_handler'] ?? []));
+        $missing = [];
+        $samePerson = [];
+        $needsHandlers = false;
+        foreach (config('pcg_units.case_types') as $t) {
+            if ($t['unit'] !== strtoupper($code)) {
+                continue;
+            }
+            $restricted = !empty($t['restricted']) || !empty($t['handlers_only']);
+            $needsHandlers = $needsHandlers || $restricted;
+            $who = fn (string $role) => array_values(array_unique($restricted ? array_intersect($holders[$role] ?? [], $handlers) : ($holders[$role] ?? [])));
+            $suffix = $restricted ? ' (who is also a sensitive handler)' : '';
+            if (!$who('processor')) {
+                $missing[] = $t['label'] . ': filing a case needs a processor' . $suffix;
+            }
+            foreach ($t['transitions'] as $tr) {
+                $by = $who($tr['role']);
+                if (!$by) {
+                    $missing[] = $t['label'] . ': "' . $tr['label'] . '" needs a ' . str_replace('_', ' ', $tr['role']) . $suffix;
+                    continue;
+                }
+                $others = [];
+                if (!empty($tr['not_preparer'])) {
+                    $others[] = $who('processor');
+                }
+                foreach ($tr['not_actor_of'] ?? [] as $k) {
+                    $others[] = $who($t['transitions'][$k]['role'] ?? '-');
+                }
+                foreach ($others as $o) {
+                    // someone in $by must differ from someone in $o; one shared person cannot do both
+                    if ($o && count(array_unique(array_merge($by, $o))) === 1) {
+                        $samePerson[] = $t['label'] . ': "' . $tr['label'] . '" needs a second person';
+                        break;
+                    }
+                }
+            }
+        }
+
+        return ['staff' => count($staff), 'handlers' => count($handlers), 'needs_handlers' => $needsHandlers,
+            'missing' => array_values(array_unique($missing)), 'same_person' => array_values(array_unique($samePerson)),
+            'ready' => !$missing && !$samePerson];
+    }
 }

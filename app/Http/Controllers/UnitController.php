@@ -103,6 +103,7 @@ class UnitController extends Controller
                 ->where(fn ($q) => $q->whereNull('role')->orWhereIn('role', $roles ?: ['-']))->orderByDesc('id')->limit(8)->get(),
             'policies' => UnitPolicies::ready() ? DB::table('policy_rules')->where('unit_code', $unit->code)->orderBy('rule_key')->orderByDesc('version')->get()->unique('rule_key') : collect(),
             'blocked' => $this->blockedRoles($code),
+            'samePerson' => UnitAccess::readiness($code)['same_person'],
         ]);
     }
 

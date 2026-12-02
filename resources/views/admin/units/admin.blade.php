@@ -14,7 +14,38 @@
         </div>
         @include('auth.partials.alerts')
 
-        <section class="pcg-card" aria-labelledby="u-h">
+        @php $notReady = $readiness->reject(fn ($r) => $r['ready'] && (!$r['needs_handlers'] || $r['handlers']))->count(); @endphp
+        <section class="pcg-card" aria-labelledby="sr-h">
+            <div class="pcg-card__header"><h3 id="sr-h">{{ $notReady ? $notReady . ' of ' . $readiness->count() . ' units ' . ($notReady === 1 ? 'needs' : 'need') . ' more staff before every step can run' : 'Every unit can run every step' }}</h3></div>
+            <div class="pcg-card__body">
+                <p class="pcg-help">Separation of duties: the person who prepared a case never approves or records it, and whoever recorded a recommendation does not approve it. Restricted cases (PMC absence, GAD referrals) are worked only by sensitive handlers. Nobody is given a role automatically.</p>
+                <div class="pcg-table-wrap"><table class="pcg-table">
+                    <thead><tr><th scope="col">Unit</th><th scope="col">Staff</th><th scope="col">Sensitive handlers</th><th scope="col">Status</th></tr></thead>
+                    <tbody>
+                        @foreach ($readiness as $rc => $r)
+                            @php $issues = array_merge($r['missing'], $r['same_person']); @endphp
+                            <tr>
+                                <td>{{ $rc }}</td>
+                                <td class="pcg-num">{{ $r['staff'] }}</td>
+                                <td class="pcg-num">{{ $r['needs_handlers'] ? $r['handlers'] : '—' }}</td>
+                                <td>
+                                    @if (!$issues)
+                                        <span class="pcg-badge pcg-badge--success">Ready</span>
+                                    @else
+                                        <details class="pcg-disclosure">
+                                            <summary><span class="pcg-badge pcg-badge--warning">{{ count($issues) }} {{ count($issues) === 1 ? 'step blocked' : 'steps blocked' }}</span></summary>
+                                            <ul class="pcg-list">@foreach ($issues as $i)<li>{{ $i }}</li>@endforeach</ul>
+                                        </details>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table></div>
+            </div>
+        </section>
+
+        <section class="pcg-card pcg-mt" aria-labelledby="u-h">
             <div class="pcg-card__header"><h3 id="u-h">Units</h3></div>
             @foreach ($units as $u)
                 <form method="POST" action="{{ route('admin.units-admin.unit', $u->code) }}" class="pcg-card__body pcg-form-grid">
