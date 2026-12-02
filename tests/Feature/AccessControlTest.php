@@ -108,6 +108,7 @@ class AccessControlTest extends TestCase
             ['post', '/admin/units/RBAS/cases/1/beneficiaries/1'],
             ['post', '/admin/units/RBAS/cases/1/handoff'],
             ['get', '/admin/units/PMC/handoffs'],
+            ['get', '/admin/units/PMC/guide'],
             ['post', '/admin/units/PMC/handoffs/1/acknowledge'],
             ['get', '/admin/units/HRPC/export'],
             ['get', '/admin/units/GAD/report'],

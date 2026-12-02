@@ -117,6 +117,7 @@
                             @include('layouts.partials.nav-link', ['href' => route($r, $uCode), 'icon' => $i, 'label' => $l, 'active' => $onUnit($uCode, $pat)])
                         @endforeach
                         @include('layouts.partials.nav-link', ['href' => route('admin.units.handoffs', $uCode), 'icon' => 'right-left', 'label' => 'Handoffs', 'active' => $onUnit($uCode, 'admin.units.handoffs')])
+                        @include('layouts.partials.nav-link', ['href' => route('admin.units.guide', $uCode), 'icon' => 'circle-question', 'label' => 'How this unit works', 'active' => $onUnit($uCode, 'admin.units.guide')])
                     @endforeach
                     @if ($super)
                         <div class="pcg-nav__section">Functional units</div>

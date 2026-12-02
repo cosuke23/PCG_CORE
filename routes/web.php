@@ -434,6 +434,7 @@ Route::middleware(['admin.session', 'admin.audit'])->group(function () {
             Route::post('/{code}/cases/{id}/beneficiaries/{ben}', 'verifyBeneficiary')->where('code', '[A-Za-z]+')->whereNumber(['id', 'ben'])->name('beneficiary.verify');
             Route::post('/{code}/cases/{id}/handoff', 'sendHandoff')->where('code', '[A-Za-z]+')->whereNumber('id')->name('handoff');
             Route::get('/{code}/handoffs', 'handoffs')->where('code', '[A-Za-z]+')->name('handoffs');
+            Route::get('/{code}/guide', 'guide')->where('code', '[A-Za-z]+')->name('guide');
             Route::post('/{code}/handoffs/{handoff}/{step}', 'handoffAct')->where(['code' => '[A-Za-z]+', 'step' => 'acknowledge|complete'])->whereNumber('handoff')->name('handoff.act');
             Route::get('/{code}/export', 'export')->where('code', '[A-Za-z]+')->name('export');
             Route::get('/{code}/report', 'report')->where('code', '[A-Za-z]+')->name('report');
