@@ -1,0 +1,446 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AdminUser;
+use App\Models\OrgUnit;
+use App\Models\Personnel;
+use App\Models\PersonnelAssignment;
+use App\Models\Rank;
+use App\Support\LeaveActions;
+use App\Support\LeaveCredits;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+/**
+ * Functional units HRPC, CMC, PMC, GAD and RBAS (owner request 2026-12-01):
+ * provisioning, access and isolation, workflows with separation of duties,
+ * applicant linking, promotion orders, leave ledger safety, restricted GAD
+ * referrals, RBAS approval vs payment, and policy activation.
+ */
+class FunctionalUnitsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private OrgUnit $mepcom;
+    private OrgUnit $mssc;
+    private string $docRoot;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class);
+        if (!Schema::hasTable('users')) {
+            Schema::create('users', function (Blueprint $t) {
+                $t->id(); $t->string('name'); $t->string('email'); $t->string('password'); $t->string('rank')->nullable();
+                $t->string('serial_number')->nullable(); $t->string('status')->nullable(); $t->string('mother_unit')->nullable();
+                $t->rememberToken(); $t->timestamps();
+            });
+        }
+        $this->mepcom = OrgUnit::where('code', 'MEPCOM')->firstOrFail();
+        $this->mssc = OrgUnit::where('code', 'MSSC')->firstOrFail();
+        $this->docRoot = sys_get_temp_dir() . '/pcg-units-' . uniqid();
+        config(['pcg.document_root' => $this->docRoot]);
+        Artisan::call('pcg:units-provision', ['--apply' => true]);
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory($this->docRoot);
+        putenv('PCG_UNIT_INITIAL_PASSWORD');
+        parent::tearDown();
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private function account(string $role = AdminUser::ROLE_SERVICE_UNIT, ?string $email = null): AdminUser
+    {
+        return AdminUser::create(['name' => 'Staff ' . uniqid(), 'email' => $email ?? uniqid('u') . '@example.test',
+            'password' => Hash::make('x'), 'role' => $role, 'org_unit_id' => null]);
+    }
+
+    /** A unit staff account with the given roles (optionally limited to an org subtree). */
+    private function staff(string $code, string $roles, ?OrgUnit $scope = null): AdminUser
+    {
+        $a = $this->account();
+        DB::table('functional_unit_members')->insert(['functional_unit_id' => DB::table('functional_units')->where('code', $code)->value('id'),
+            'admin_user_id' => $a->id, 'roles' => $roles, 'scope_org_unit_id' => $scope?->id, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+
+        return $a;
+    }
+
+    private function sess(AdminUser $a): array
+    {
+        $this->flushSession();
+
+        return ['admin_logged_in' => true, 'admin_role' => $a->role, 'admin_user_id' => $a->id, 'admin_email' => $a->email, 'admin_org_unit_id' => $a->org_unit_id];
+    }
+
+    private function person(string $serial, OrgUnit $unit, string $rank = 'PO2'): Personnel
+    {
+        $p = Personnel::create(['serial_number' => $serial, 'full_name' => "Person {$serial}", 'last_name' => 'Person',
+            'rank_id' => Rank::where('code', $rank)->value('id'), 'classification' => 'non_officer']);
+        PersonnelAssignment::create(['personnel_id' => $p->id, 'org_unit_id' => $unit->id, 'start_date' => '2024-01-01']);
+
+        return $p;
+    }
+
+    private function case(int $id): object
+    {
+        return DB::table('unit_cases')->where('id', $id)->first();
+    }
+
+    private function act(AdminUser $a, string $code, int $id, string $action, array $extra = [])
+    {
+        return $this->withSession($this->sess($a))->post("/admin/units/{$code}/cases/{$id}/act/{$action}",
+            $extra + ['lock_version' => $this->case($id)->lock_version]);
+    }
+
+    private function create(AdminUser $a, string $code, array $input): int
+    {
+        $this->withSession($this->sess($a))->post("/admin/units/{$code}/cases", $input)->assertRedirect()->assertSessionHasNoErrors();
+
+        return (int) DB::table('unit_cases')->max('id');
+    }
+
+    private function evidence(AdminUser $a, string $code, int $id, bool $sensitive = false)
+    {
+        return $this->withSession($this->sess($a))->post("/admin/units/{$code}/cases/{$id}/attachments", [
+            'label' => 'Order', 'file' => UploadedFile::fake()->create('order.pdf', 20, 'application/pdf'), 'sensitive' => $sensitive ? '1' : null,
+        ]);
+    }
+
+    /** Verify a source and activate a rule (drafted by one super admin, activated by another). */
+    private function activate(string $key): void
+    {
+        $src = DB::table('policy_sources')->where('code', 'S1')->value('id');
+        DB::table('policy_sources')->where('id', $src)->update(['verification' => 'verified']);
+        $drafter = $this->account(AdminUser::ROLE_SUPER);
+        $rule = DB::table('policy_rules')->where('rule_key', $key)->first();
+        $this->withSession($this->sess($drafter))->post("/admin/units-admin/rules/{$rule->id}/version", [
+            'body' => 'As issued', 'source_id' => $src, 'source_section' => 'p. 1', 'effective_from' => '2026-01-01', 'owner' => 'CG-1',
+        ])->assertSessionHas('success');
+        $v2 = DB::table('policy_rules')->where('rule_key', $key)->where('version', 2)->first();
+        // the drafter cannot activate their own version
+        $this->withSession($this->sess($drafter))->post("/admin/units-admin/rules/{$v2->id}/activate")->assertSessionHas('error');
+        $this->withSession($this->sess($this->account(AdminUser::ROLE_SUPER)))->post("/admin/units-admin/rules/{$v2->id}/activate")->assertSessionHas('success');
+        $this->assertSame('active', DB::table('policy_rules')->where('id', $v2->id)->value('status'));
+    }
+
+    // ------------------------------------------------------------------ 1-2 accounts and provisioning
+
+    public function test_provisioning_creates_five_distinct_accounts_idempotently_without_reset_or_takeover()
+    {
+        $this->account(AdminUser::ROLE_HR, 'colminasjulius+gad@gmail.com');   // an existing account must never be taken over
+        putenv('PCG_UNIT_INITIAL_PASSWORD=Initial-Secret-123');
+
+        $this->assertSame(0, Artisan::call('pcg:units-provision', ['--accounts' => true, '--apply' => true]));
+        $out = Artisan::output();
+        $this->assertStringNotContainsString('Initial-Secret-123', $out);
+        $this->assertStringContainsString('CONFLICT', $out);
+
+        $accounts = AdminUser::where('email', 'like', 'colminasjulius+%')->where('role', AdminUser::ROLE_SERVICE_UNIT)->get();
+        $this->assertCount(4, $accounts);
+        foreach ($accounts as $a) {
+            $this->assertTrue((bool) $a->must_change_password);
+            $this->assertTrue(Hash::check('Initial-Secret-123', $a->password));
+            $this->assertSame(1, DB::table('functional_unit_members')->where('admin_user_id', $a->id)->count());
+        }
+        $gad = AdminUser::where('email', 'colminasjulius+gad@gmail.com')->first();
+        $this->assertSame(AdminUser::ROLE_HR, $gad->role);
+        $this->assertSame(0, DB::table('functional_unit_members')->where('admin_user_id', $gad->id)->count());
+
+        // a second run creates nothing and never resets a changed password
+        $hrpc = AdminUser::where('email', 'colminasjulius+hrpc@gmail.com')->first();
+        $hrpc->forceFill(['password' => Hash::make('Chosen-Own-Pass-1'), 'must_change_password' => false])->save();
+        putenv('PCG_UNIT_INITIAL_PASSWORD=Something-Else-9');
+        Artisan::call('pcg:units-provision', ['--accounts' => true, '--apply' => true]);
+        $this->assertSame(5, AdminUser::where('email', 'like', 'colminasjulius+%')->count());
+        $this->assertTrue(Hash::check('Chosen-Own-Pass-1', $hrpc->fresh()->password));
+        $this->assertFalse((bool) $hrpc->fresh()->must_change_password);
+        $this->assertSame(5, DB::table('functional_units')->count());
+        $this->assertSame(15, DB::table('policy_rules')->count());
+        $this->assertSame(0, DB::table('policy_rules')->where('status', 'active')->count());
+
+        // without the variable, --apply refuses
+        putenv('PCG_UNIT_INITIAL_PASSWORD');
+        $this->assertSame(1, Artisan::call('pcg:units-provision', ['--accounts' => true, '--apply' => true]));
+    }
+
+    public function test_unit_account_lands_on_its_own_unit_is_refused_elsewhere_and_must_change_password_first()
+    {
+        $this->assertSame('admin.units.index', \App\Http\Controllers\AdminLoginController::homeRoute('service_unit'));
+        $hrpc = $this->staff('HRPC', 'head,processor,reviewer,approver,recorder');
+        $s = $this->sess($hrpc);
+        $this->withSession($s)->get('/admin/units')->assertRedirect(route('admin.units.dashboard', 'HRPC'));
+        $this->withSession($s)->get('/admin/units/HRPC')->assertOk()->assertSee('HRPC');
+        $this->withSession($s)->get('/admin/units/CMC')->assertNotFound();
+        $this->withSession($s)->get('/admin/units-admin')->assertForbidden();
+        $this->withSession($s)->get('/admin/personnel')->assertForbidden();
+        $this->withSession($s)->get('/admin/leave')->assertForbidden();
+
+        $hrpc->forceFill(['must_change_password' => true])->save();
+        $this->withSession($this->sess($hrpc))->get('/admin/units/HRPC')->assertRedirect(route('admin.password.edit'));
+    }
+
+    // ------------------------------------------------------------------ 4-5 HRPC workflow and applicant linking
+
+    public function test_hrpc_application_full_workflow_with_return_separation_of_duties_and_single_link()
+    {
+        $p = $this->staff('HRPC', 'processor');
+        $r = $this->staff('HRPC', 'reviewer');
+        $ap = $this->staff('HRPC', 'approver');
+        $rec = $this->staff('HRPC', 'recorder,processor');
+        $input = ['type' => 'hrpc_application', 'category' => 'non_officer', 'scheme' => 'regular',
+            'last_name' => 'Dela Cruz', 'first_name' => 'Juan', 'birth_date' => '2000-01-01'];
+
+        // closed until the policy rule is active
+        $this->withSession($this->sess($p))->post('/admin/units/HRPC/cases', $input)->assertSessionHasErrors('scheme');
+        $this->activate('hrpc.scheme.non_officer.regular');
+
+        $id = $this->create($p, 'HRPC', $input);
+        $this->assertSame('draft', $this->case($id)->status);
+        $this->act($p, 'HRPC', $id, 'submit')->assertSessionHasNoErrors();
+        $this->act($p, 'HRPC', $id, 'review')->assertForbidden();                 // the processor is not a reviewer
+        $this->act($r, 'HRPC', $id, 'review')->assertSessionHasNoErrors();
+        $this->act($r, 'HRPC', $id, 'return')->assertSessionHasErrors('reason');
+        $this->act($r, 'HRPC', $id, 'return', ['reason' => 'Birth certificate missing'])->assertSessionHasNoErrors();
+        $this->assertSame('returned', $this->case($id)->status);
+        $this->act($p, 'HRPC', $id, 'submit')->assertSessionHasNoErrors();
+        foreach (['review', 'screen', 'forward'] as $step) {
+            $this->act($r, 'HRPC', $id, $step)->assertSessionHasNoErrors();
+        }
+        $this->act($ap, 'HRPC', $id, 'approve')->assertSessionHasErrors('reference');
+        $this->act($ap, 'HRPC', $id, 'approve', ['reference' => 'Board Res 1'])->assertSessionHasNoErrors();
+        $this->assertSame('approved', $this->case($id)->status);
+        $this->assertSame(0, Personnel::count());                                   // approval links nobody
+
+        // stale lock version is refused
+        $this->withSession($this->sess($rec))->post("/admin/units/HRPC/cases/{$id}/act/appoint",
+            ['lock_version' => 0, 'reference' => 'EO 1', 'date' => '2026-12-01', 'serial_number' => 'NEW-1'])->assertSessionHasErrors();
+        $this->act($rec, 'HRPC', $id, 'appoint', ['reference' => 'EO 1', 'date' => '2026-12-01', 'serial_number' => 'NEW-1'])
+            ->assertSessionHasErrors('action');                                      // no evidence yet
+        $this->evidence($rec, 'HRPC', $id)->assertSessionHasNoErrors();
+        $this->act($rec, 'HRPC', $id, 'appoint', ['reference' => 'EO 1', 'date' => '2026-12-01', 'serial_number' => 'new-1'])->assertSessionHasNoErrors();
+
+        $case = $this->case($id);
+        $this->assertSame('appointed', $case->status);
+        $this->assertSame('2026-12-01', substr((string) $case->effective_date, 0, 10));
+        $person = Personnel::where('serial_number', 'NEW-1')->firstOrFail();
+        $this->assertSame($person->id, (int) $case->personnel_id);
+        $this->assertSame($person->id, (int) DB::table('applicants')->value('personnel_id'));
+        $this->assertSame(['CMC', 'PMC'], DB::table('unit_handoffs')->orderBy('to_unit')->pluck('to_unit')->all());
+
+        // the same applicant again: one applicant record, and no second link
+        $id2 = $this->create($p, 'HRPC', $input);
+        $this->assertSame(1, DB::table('applicants')->count());
+        $this->act($p, 'HRPC', $id2, 'submit');
+        foreach (['review', 'screen', 'forward'] as $step) {
+            $this->act($r, 'HRPC', $id2, $step);
+        }
+        $this->act($ap, 'HRPC', $id2, 'approve', ['reference' => 'Board Res 2']);
+        $this->evidence($rec, 'HRPC', $id2);
+        $this->act($rec, 'HRPC', $id2, 'appoint', ['reference' => 'EO 2', 'date' => '2026-12-02', 'serial_number' => 'NEW-2'])->assertSessionHasErrors('action');
+        $this->assertSame(1, Personnel::count());
+        $this->assertGreaterThan(5, DB::table('unit_case_events')->where('case_id', $id)->count());
+    }
+
+    public function test_preparer_cannot_approve_and_missing_role_shows_blocked()
+    {
+        $this->activate('hrpc.scheme.officer.regular');
+        $all = $this->staff('HRPC', 'head,processor,reviewer,approver,recorder');
+        $id = $this->create($all, 'HRPC', ['type' => 'hrpc_application', 'category' => 'officer', 'scheme' => 'regular',
+            'last_name' => 'Santos', 'first_name' => 'Ana', 'birth_date' => '1999-02-02']);
+        $this->act($all, 'HRPC', $id, 'submit');
+        foreach (['review', 'screen', 'forward'] as $step) {
+            $this->act($all, 'HRPC', $id, $step)->assertSessionHasNoErrors();
+        }
+        $this->act($all, 'HRPC', $id, 'approve', ['reference' => 'R1'])->assertSessionHasErrors('action');
+        $this->assertSame('for_decision', $this->case($id)->status);
+        $this->withSession($this->sess($all))->get("/admin/units/HRPC/cases/{$id}")->assertOk()->assertSee('Blocked');
+    }
+
+    // ------------------------------------------------------------------ CMC promotion via order
+
+    public function test_cmc_promotion_changes_rank_only_through_the_recorded_order_with_history()
+    {
+        $person = $this->person('SN-9', $this->mepcom, 'PO2');
+        $po1 = Rank::where('code', 'PO1')->value('id');
+        $p = $this->staff('CMC', 'processor');
+        $rec = $this->staff('CMC', 'recorder,approver');
+        $ap = $this->staff('CMC', 'approver');
+        $id = $this->create($p, 'CMC', ['type' => 'cmc_promotion', 'serial_number' => 'sn-9', 'category' => 'non_officer', 'target_rank_id' => $po1]);
+        $this->act($p, 'CMC', $id, 'submit');
+        $this->act($rec, 'CMC', $id, 'recommend', ['reference' => 'Board 1'])->assertSessionHasNoErrors();
+        $this->act($rec, 'CMC', $id, 'approve', ['reference' => 'Appr 1', 'date' => '2026-11-30'])->assertSessionHasErrors('action');  // same person recommended
+        $this->act($ap, 'CMC', $id, 'approve', ['reference' => 'Appr 1', 'date' => '2026-11-30'])->assertSessionHasNoErrors();
+        $this->assertNotSame($po1, (int) $person->fresh()->rank_id);                  // approval is not the order
+        $this->evidence($rec, 'CMC', $id);
+        $this->act($rec, 'CMC', $id, 'order', ['reference' => 'PO 123', 'date' => '2026-12-01'])->assertSessionHasNoErrors();
+        $this->assertSame($po1, (int) $person->fresh()->rank_id);
+        $this->assertSame(1, DB::table('promotions')->where('personnel_id', $person->id)->count());
+        $this->assertSame('effective', $this->case($id)->status);
+    }
+
+    // ------------------------------------------------------------------ 3 scope and isolation
+
+    public function test_scoped_member_cannot_reach_cases_outside_scope_by_url_list_or_export()
+    {
+        $this->person('IN-1', $this->mssc);
+        $this->person('OUT-1', $this->mepcom);
+        $all = $this->staff('CMC', 'processor');
+        $scoped = $this->staff('CMC', 'processor,reviewer', $this->mssc);
+        $po1 = Rank::where('code', 'PO1')->value('id');
+        $out = $this->create($all, 'CMC', ['type' => 'cmc_promotion', 'serial_number' => 'OUT-1', 'category' => 'non_officer', 'target_rank_id' => $po1]);
+        $in = $this->create($all, 'CMC', ['type' => 'cmc_promotion', 'serial_number' => 'IN-1', 'category' => 'non_officer', 'target_rank_id' => $po1]);
+
+        $s = $this->sess($scoped);
+        $this->withSession($s)->get("/admin/units/CMC/cases/{$out}")->assertNotFound();
+        $this->withSession($s)->get("/admin/units/CMC/cases/{$in}")->assertOk();
+        $csv = $this->withSession($s)->get('/admin/units/CMC/export')->assertOk()->streamedContent();
+        $this->assertStringContainsString($this->case($in)->reference_no, $csv);
+        $this->assertStringNotContainsString($this->case($out)->reference_no, $csv);
+        $this->withSession($s)->post('/admin/units/CMC/cases', ['type' => 'cmc_promotion', 'serial_number' => 'OUT-1', 'category' => 'non_officer', 'target_rank_id' => $po1])
+            ->assertSessionHasErrors('serial_number');
+
+        // another unit's staff cannot open CMC cases at all
+        $gad = $this->staff('GAD', 'head');
+        $this->withSession($this->sess($gad))->get("/admin/units/CMC/cases/{$in}")->assertNotFound();
+        $this->withSession($this->sess($gad))->get("/admin/units/GAD/cases/{$in}")->assertNotFound();
+    }
+
+    // ------------------------------------------------------------------ 7 PMC absence, never automatic AWOL
+
+    public function test_absence_starts_pending_verification_and_awol_needs_an_evidenced_order()
+    {
+        $this->person('AB-1', $this->mepcom);
+        $h = $this->staff('PMC', 'processor,reviewer,sensitive_handler');
+        $rec = $this->staff('PMC', 'recorder,sensitive_handler');
+        $plain = $this->staff('PMC', 'processor,reviewer');
+        $id = $this->create($h, 'PMC', ['type' => 'pmc_absence', 'serial_number' => 'AB-1', 'absence_from' => '2026-11-28']);
+        $case = $this->case($id);
+        $this->assertSame('pending_verification', $case->status);
+        $this->assertTrue((bool) $case->restricted);
+        $this->withSession($this->sess($plain))->get("/admin/units/PMC/cases/{$id}")->assertNotFound();   // restricted
+
+        $this->act($h, 'PMC', $id, 'review');
+        $this->act($rec, 'PMC', $id, 'record_awol', ['reference' => 'X', 'date' => '2026-12-01'])->assertSessionHasErrors('action'); // not for_decision yet
+        $this->act($h, 'PMC', $id, 'forward');
+        $this->act($rec, 'PMC', $id, 'record_awol', ['reference' => 'Order 7', 'date' => '2026-12-01'])->assertSessionHasErrors('action'); // no evidence
+        $this->assertSame('for_decision', $this->case($id)->status);
+        $this->evidence($rec, 'PMC', $id, true)->assertSessionHasNoErrors();
+        $this->act($rec, 'PMC', $id, 'record_awol', ['reference' => 'Order 7', 'date' => '2026-12-01'])->assertSessionHasNoErrors();
+        $this->assertSame('awol_recorded', $this->case($id)->status);
+    }
+
+    // ------------------------------------------------------------------ 8 GAD referrals and RBAS
+
+    public function test_gad_referrals_and_sensitive_files_are_handlers_only()
+    {
+        $handler = $this->staff('GAD', 'processor,sensitive_handler');
+        $ordinary = $this->staff('GAD', 'head');
+        $id = $this->create($handler, 'GAD', ['type' => 'gad_referral', 'designated_body' => 'codi', 'received_on' => '2026-11-30']);
+        $this->evidence($handler, 'GAD', $id, true)->assertSessionHasNoErrors();
+        $att = DB::table('unit_case_attachments')->value('id');
+
+        $s = $this->sess($ordinary);
+        $this->withSession($s)->get("/admin/units/GAD/cases/{$id}")->assertNotFound();
+        $this->withSession($s)->get("/admin/units/GAD/attachments/{$att}")->assertNotFound();
+        $this->withSession($s)->get('/admin/units/GAD/cases')->assertOk()->assertDontSee($this->case($id)->reference_no);
+        $this->assertStringNotContainsString($this->case($id)->reference_no, $this->withSession($s)->get('/admin/units/GAD/export')->streamedContent());
+        $this->withSession($s)->post('/admin/units/GAD/cases', ['type' => 'gad_referral'])->assertNotFound();
+        // a super admin who is not a handler sees the unit but not the referral
+        $this->withSession($this->sess($this->account(AdminUser::ROLE_SUPER)))->get("/admin/units/GAD/cases/{$id}")->assertNotFound();
+    }
+
+    public function test_rbas_approval_is_not_payment()
+    {
+        $this->person('RT-1', $this->mepcom);
+        $p = $this->staff('RBAS', 'processor');
+        $r = $this->staff('RBAS', 'reviewer');
+        $ap = $this->staff('RBAS', 'approver');
+        $rec = $this->staff('RBAS', 'recorder');
+        $id = $this->create($p, 'RBAS', ['type' => 'rbas_claim', 'serial_number' => 'RT-1', 'claim_type' => 'benefit_claim']);
+        $this->act($p, 'RBAS', $id, 'submit');
+        $this->act($r, 'RBAS', $id, 'to_clearance');
+        $this->act($r, 'RBAS', $id, 'forward_review');
+        $this->act($ap, 'RBAS', $id, 'approve', ['reference' => 'Appr 9'])->assertSessionHasNoErrors();
+        $this->assertArrayNotHasKey('finance_outcome', json_decode($this->case($id)->data, true));
+        $this->act($p, 'RBAS', $id, 'forward_office', ['reference' => 'Tx 1']);
+        $this->evidence($rec, 'RBAS', $id);
+        $this->act($rec, 'RBAS', $id, 'record_outcome', ['reference' => 'DV 1', 'date' => '2026-12-01'])->assertSessionHasErrors('outcome');
+        $this->act($rec, 'RBAS', $id, 'record_outcome', ['reference' => 'DV 1', 'date' => '2026-12-01', 'outcome' => 'paid'])->assertSessionHasNoErrors();
+        $this->assertSame('paid', json_decode($this->case($id)->data, true)['finance_outcome']['result']);
+    }
+
+    // ------------------------------------------------------------------ 6 leave ledger
+
+    public function test_leave_is_never_deducted_twice_when_two_people_approve_the_same_request()
+    {
+        $uid = DB::table('users')->insertGetId(['name' => 'Ana', 'email' => 'a@x.test', 'password' => 'x', 'serial_number' => 'LV-1', 'status' => 'Approved', 'mother_unit' => 'X']);
+        LeaveCredits::post($uid, 'LV-1', 'annual', 'opening', 20, '2026-01-01', 'Opening', null, ['type' => 'admin', 'id' => 1, 'name' => 'HR']);
+        $id = DB::table('leave_requests')->insertGetId(['user_id' => $uid, 'serial_number' => 'LV-1', 'leave_type' => 'ordinary',
+            'start_date' => now()->addDays(10)->toDateString(), 'end_date' => now()->addDays(12)->toDateString(), 'days' => 3, 'status' => 'pending',
+            'created_at' => now(), 'updated_at' => now()]);
+        // both reviewers loaded the request while it was pending
+        $stale = DB::table('leave_requests')->where('id', $id)->first();
+        $stale->name = 'Ana';
+        $by = ['type' => 'admin', 'id' => 1, 'name' => 'HR'];
+        $this->assertTrue(LeaveActions::decide($stale, 'approve', null, $by)[0]);
+        $this->assertFalse(LeaveActions::decide($stale, 'approve', null, $by)[0]);
+        $this->assertFalse(LeaveActions::decide($stale, 'decline', 'late', $by)[0]);
+        $this->assertSame(1, DB::table('leave_credit_entries')->where('leave_request_id', $id)->where('kind', 'used')->count());
+        $this->assertSame('approved', DB::table('leave_requests')->where('id', $id)->value('status'));
+    }
+
+    // ------------------------------------------------------------------ 9 policy activation
+
+    public function test_policy_rule_cannot_activate_without_verified_source_or_by_its_drafter()
+    {
+        $super = $this->account(AdminUser::ROLE_SUPER);
+        $rule = DB::table('policy_rules')->where('rule_key', 'pmc.awol.threshold')->first();
+        $this->assertSame('inactive', $rule->status);
+        // seed version: no effective date, source not verified
+        $this->withSession($this->sess($super))->post("/admin/units-admin/rules/{$rule->id}/activate")->assertSessionHas('error');
+        $this->assertSame('inactive', DB::table('policy_rules')->where('id', $rule->id)->value('status'));
+        $this->withSession($this->sess($this->staff('PMC', 'head')))->post("/admin/units-admin/rules/{$rule->id}/activate")->assertForbidden();
+        $this->activate('pmc.awol.threshold');
+        $this->withSession($this->sess($super))->get('/admin/units-admin')->assertOk()->assertSee('pmc.awol.threshold');
+    }
+
+    // ------------------------------------------------------------------ every page renders
+
+    public function test_every_unit_page_renders_for_its_head()
+    {
+        $person = $this->person('PG-1', $this->mepcom);
+        $this->activate('hrpc.scheme.officer.regular');
+        foreach (['HRPC', 'CMC', 'PMC', 'GAD', 'RBAS'] as $code) {
+            $head = $this->staff($code, 'head,processor,reviewer,approver,recorder,sensitive_handler');
+            $s = $this->sess($head);
+            $this->withSession($s)->get("/admin/units/{$code}")->assertOk();
+            $this->withSession($s)->get("/admin/units/{$code}/cases")->assertOk();
+            $this->withSession($s)->get("/admin/units/{$code}/handoffs")->assertOk();
+            foreach (\App\Support\Units\UnitCases::typesFor($code, $head->id) as $type => $def) {
+                $this->withSession($s)->get("/admin/units/{$code}/cases/new?type={$type}")->assertOk()->assertSee(strtolower($def['label']));
+            }
+        }
+        $cmc = DB::table('functional_unit_members')->where('functional_unit_id', DB::table('functional_units')->where('code', 'CMC')->value('id'))->value('admin_user_id');
+        $this->withSession($this->sess(AdminUser::find($cmc)))->get("/admin/units/CMC/career/{$person->id}")->assertOk()->assertSee('PG-1');
+        $pmc = DB::table('functional_unit_members')->where('functional_unit_id', DB::table('functional_units')->where('code', 'PMC')->value('id'))->value('admin_user_id');
+        $this->withSession($this->sess(AdminUser::find($pmc)))->get('/admin/units/PMC/leave')->assertOk();
+        $gad = DB::table('functional_unit_members')->where('functional_unit_id', DB::table('functional_units')->where('code', 'GAD')->value('id'))->value('admin_user_id');
+        $this->withSession($this->sess(AdminUser::find($gad)))->get('/admin/units/GAD/report')->assertOk();
+        $hrpc = DB::table('functional_unit_members')->where('functional_unit_id', DB::table('functional_units')->where('code', 'HRPC')->value('id'))->value('admin_user_id');
+        $this->withSession($this->sess(AdminUser::find($hrpc)))->get('/admin/units/HRPC/cycles')->assertOk();
+        $super = $this->sess($this->account(AdminUser::ROLE_SUPER));
+        $this->withSession($super)->get('/admin/units')->assertOk()->assertSee('RBAS');
+        $this->withSession($super)->get('/admin/units-admin')->assertOk()->assertSee('Coast Guard Retirement and Benefits Administration Service');
+    }
+}

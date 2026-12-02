@@ -402,6 +402,48 @@ Route::middleware(['admin.session', 'admin.audit'])->group(function () {
             Route::post('/{user}/trainings/{id}/delete', 'destroyTraining')->whereNumber(['user', 'id'])->name('trainings.destroy');
         });
 
+    // ---- functional service units HRPC, CMC, PMC, GAD, RBAS (owner request 2026-12-01) ----
+    // admin.can:units.access lets staff in; the unit role and record scope are checked per request (UnitAccess).
+    Route::middleware(['admin.can:units.manage'])->prefix('admin/units-admin')->name('admin.units-admin.')
+        ->controller(\App\Http\Controllers\UnitAdminController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/units/{code}', 'updateUnit')->where('code', '[A-Za-z]+')->name('unit');
+            Route::post('/members', 'saveMember')->name('member');
+            Route::post('/members/{member}/deactivate', 'deactivateMember')->whereNumber('member')->name('member.deactivate');
+            Route::post('/rules/{rule}/version', 'newRuleVersion')->whereNumber('rule')->name('rule.version');
+            Route::post('/rules/{rule}/activate', 'activateRule')->whereNumber('rule')->name('rule.activate');
+            Route::post('/rules/{rule}/retire', 'retireRule')->whereNumber('rule')->name('rule.retire');
+            Route::post('/sources/{source}', 'updateSource')->whereNumber('source')->name('source');
+        });
+    Route::middleware(['admin.can:units.access'])->prefix('admin/units')->name('admin.units.')
+        ->controller(\App\Http\Controllers\UnitController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{code}', 'dashboard')->where('code', '[A-Za-z]+')->name('dashboard');
+            Route::get('/{code}/cases', 'cases')->where('code', '[A-Za-z]+')->name('cases');
+            Route::get('/{code}/cases/new', 'create')->where('code', '[A-Za-z]+')->name('create');
+            Route::post('/{code}/cases', 'store')->where('code', '[A-Za-z]+')->middleware('throttle:member-writes')->name('store');
+            Route::get('/{code}/cases/{id}', 'show')->where('code', '[A-Za-z]+')->whereNumber('id')->name('case');
+            Route::post('/{code}/cases/{id}', 'update')->where('code', '[A-Za-z]+')->whereNumber('id')->middleware('throttle:member-writes')->name('update');
+            Route::post('/{code}/cases/{id}/act/{action}', 'act')->where(['code' => '[A-Za-z]+', 'action' => '[a-z_]+'])->whereNumber('id')->middleware('throttle:member-writes')->name('act');
+            Route::post('/{code}/cases/{id}/assign', 'assign')->where('code', '[A-Za-z]+')->whereNumber('id')->name('assign');
+            Route::post('/{code}/cases/{id}/legal-hold', 'legalHold')->where('code', '[A-Za-z]+')->whereNumber('id')->name('legal-hold');
+            Route::post('/{code}/cases/{id}/attachments', 'upload')->where('code', '[A-Za-z]+')->whereNumber('id')->middleware('throttle:member-uploads')->name('upload');
+            Route::get('/{code}/attachments/{att}', 'download')->where('code', '[A-Za-z]+')->whereNumber('att')->name('download');
+            Route::post('/{code}/cases/{id}/items', 'addItem')->where('code', '[A-Za-z]+')->whereNumber('id')->name('items');
+            Route::post('/{code}/cases/{id}/beneficiaries', 'addBeneficiary')->where('code', '[A-Za-z]+')->whereNumber('id')->name('beneficiaries');
+            Route::post('/{code}/cases/{id}/beneficiaries/{ben}', 'verifyBeneficiary')->where('code', '[A-Za-z]+')->whereNumber(['id', 'ben'])->name('beneficiary.verify');
+            Route::post('/{code}/cases/{id}/handoff', 'sendHandoff')->where('code', '[A-Za-z]+')->whereNumber('id')->name('handoff');
+            Route::get('/{code}/handoffs', 'handoffs')->where('code', '[A-Za-z]+')->name('handoffs');
+            Route::post('/{code}/handoffs/{handoff}/{step}', 'handoffAct')->where(['code' => '[A-Za-z]+', 'step' => 'acknowledge|complete'])->whereNumber('handoff')->name('handoff.act');
+            Route::get('/{code}/export', 'export')->where('code', '[A-Za-z]+')->name('export');
+            Route::get('/{code}/report', 'report')->where('code', '[A-Za-z]+')->name('report');
+            Route::get('/{code}/career', 'careerSearch')->where('code', '[A-Za-z]+')->name('career.search');
+            Route::get('/{code}/career/{personnel}', 'career')->where('code', '[A-Za-z]+')->whereNumber('personnel')->name('career');
+            Route::get('/{code}/leave', 'leave')->where('code', '[A-Za-z]+')->name('leave');
+            Route::get('/{code}/cycles', 'cycles')->where('code', '[A-Za-z]+')->name('cycles');
+            Route::post('/{code}/cycles', 'storeCycle')->where('code', '[A-Za-z]+')->name('cycles.store');
+        });
+
     Route::middleware(['admin.can:reenlistment.view', 'admin.orgwide'])->prefix('admin/reenlistment')->name('admin.reenlistment.')
         ->controller(\App\Http\Controllers\ReenlistmentController::class)->group(function () {
             Route::get('/', 'index')->name('index');

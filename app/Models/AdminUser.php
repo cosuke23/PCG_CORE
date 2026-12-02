@@ -13,6 +13,7 @@ class AdminUser extends Model
     public const ROLE_LMS = 'lms_admin';
     public const ROLE_REENLISTMENT = 'reenlistment_admin';
     public const ROLE_ADJUTANT = 'adjutant';
+    public const ROLE_SERVICE_UNIT = 'service_unit';
 
     public const ROLES = [
         self::ROLE_SUPER => 'Super admin — everything, incl. admin accounts and audit log',
@@ -23,6 +24,7 @@ class AdminUser extends Model
         'auditor' => 'Read-only auditor — personnel, documents list, reports and audit log; changes nothing',
         self::ROLE_REENLISTMENT => 'Re-enlistment admin — non-officers whose ETE ends within a year (list, details, export); nothing else',
         self::ROLE_ADJUTANT => 'Adjutant — records Coast Guard awards and decorations and Coast Guard schooling in members\' SOI (own command/unit); nothing else',
+        self::ROLE_SERVICE_UNIT => 'Functional unit staff — works only in their functional unit(s) (HRPC, CMC, PMC, GAD, RBAS) with the unit roles a super admin gives; nothing else',
     ];
 
     protected $fillable = ['name', 'email', 'password', 'role', 'org_unit_id', 'is_active', 'must_change_password'];

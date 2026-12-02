@@ -150,24 +150,8 @@ class PersonnelController extends Controller
             'remarks' => 'nullable|string|max:2000',
         ]);
 
-        DB::transaction(function () use ($personnel, $data) {
-            $person = Personnel::whereKey($personnel->id)->lockForUpdate()->first();
-            if ((int) $person->rank_id === (int) $data['to_rank_id']) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['to_rank_id' => 'That is already the current rank.']);
-            }
-            $last = \App\Models\Promotion::where('personnel_id', $person->id)->max('effective_date');
-            if ($last && \Carbon\Carbon::parse($data['effective_date'])->lte(\Carbon\Carbon::parse($last))) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['effective_date' => 'Must be after the last recorded promotion (' . \Carbon\Carbon::parse($last)->format('d M Y') . ').']);
-            }
-
-            $rank = Rank::find($data['to_rank_id']);
-            \App\Models\Promotion::create($data + ['personnel_id' => $person->id, 'from_rank_id' => $person->rank_id, 'created_by' => session('admin_user_id')]);
-            $person->update(['rank_id' => $rank->id, 'rank_date' => $data['effective_date'], 'classification' => $rank->classification, 'updated_by' => session('admin_user_id')]);
-            // the account and the SOI show the new rank too (App\Support\RankSync)
-            if ($person->serial_number) {
-                \App\Support\RankSync::apply($person->serial_number, $rank->code);
-            }
-        });
+        \App\Support\Promotions::record($personnel->id, (int) $data['to_rank_id'], $data['effective_date'],
+            $data['order_reference'] ?? null, $data['remarks'] ?? null, session('admin_user_id'));
 
         return redirect()->route('admin.personnel.show', $personnel->id)->with('success', 'Promotion recorded. The new rank also shows on the member\'s account and SOI; the previous rank is kept in the rank history.');
     }

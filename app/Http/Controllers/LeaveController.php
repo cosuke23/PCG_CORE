@@ -148,16 +148,32 @@ class LeaveController extends Controller
             return back()->with('error', 'This leave can no longer be cancelled here. Ask your unit if it needs to change.');
         }
 
-        DB::transaction(function () use ($id, $leave, $status, $user) {
-            DB::table('leave_requests')->where('id', $id)->update(['status' => 'cancelled', 'updated_at' => now()]);
-            // approved leave took its days from the credits: give them back
+        // Re-read under a lock: a cancel racing an approval (or a double click) never restores
+        // twice and never cancels a request whose state changed meanwhile.
+        $done = DB::transaction(function () use ($id, $leave, $user) {
+            $fresh = DB::table('leave_requests')->where('id', $id)->lockForUpdate()->first();
+            $status = strtolower((string) ($fresh->status ?? ''));
+            if (!in_array($status, ['pending', 'approved'], true)
+                || ($status === 'approved' && (string) $fresh->start_date <= LeaveCalendar::today()->toDateString())) {
+                return null;
+            }
+            DB::table('leave_requests')->where('id', $id)->whereRaw('LOWER(status) = ?', [$status])
+                ->update(['status' => 'cancelled', 'updated_at' => now()]);
+            // approved leave took its days from the credits: give them back once
             $pool = LeaveCredits::poolFor($leave->leave_type);
             if ($status === 'approved' && $pool !== null
-                && DB::table('leave_credit_entries')->where('leave_request_id', $id)->where('kind', 'used')->exists()) {
+                && DB::table('leave_credit_entries')->where('leave_request_id', $id)->where('kind', 'used')->exists()
+                && !DB::table('leave_credit_entries')->where('leave_request_id', $id)->where('kind', 'restored')->exists()) {
                 LeaveCredits::post((int) $user->id, (string) $leave->serial_number, $pool, 'restored', (float) $leave->days,
                     (string) $leave->start_date, 'Cancelled by the member', $id, ['type' => 'member', 'id' => $user->id, 'name' => $user->name]);
             }
+
+            return $status;
         });
+        if ($done === null) {
+            return back()->with('error', 'This leave can no longer be cancelled here. Ask your unit if it needs to change.');
+        }
+        $status = $done;
         Log::channel('audit')->info('leave.cancelled', ['leave_id' => $id, 'user_id' => $user->id, 'was' => $status]);
 
         return back()->with('success', 'Your ' . strtolower(LeaveTypes::label($leave->leave_type)) . ' for '

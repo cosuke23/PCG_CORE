@@ -60,13 +60,19 @@ class LeaveActions
         }
 
         $status = $decision === 'approve' ? 'approved' : 'declined';
-        DB::transaction(function () use ($status, $leave, $id, $by, $note) {
+        // Two people deciding at once (or a double click) must never deduct twice: re-read the
+        // row under a lock and change it only while it is still pending.
+        $done = DB::transaction(function () use ($status, $leave, $id, $by, $note) {
+            $fresh = DB::table('leave_requests')->where('id', $id)->lockForUpdate()->first();
+            if (!$fresh || strtolower((string) $fresh->status) !== 'pending') {
+                return false;
+            }
             if ($status === 'approved' && ($pool = LeaveCredits::poolFor($leave->leave_type))) {
                 LeaveCredits::post((int) $leave->user_id, (string) $leave->serial_number, $pool, 'used', -(float) $leave->days,
                     (string) $leave->start_date, LeaveTypes::label($leave->leave_type) . ', '
                         . LeaveCalendar::dateLabel((string) $leave->start_date, (string) $leave->end_date), $id, $by);
             }
-            DB::table('leave_requests')->where('id', $id)->update([
+            DB::table('leave_requests')->where('id', $id)->whereRaw('LOWER(status) = ?', ['pending'])->update([
                 'status' => $status,
                 'reviewed_by' => ($by['type'] ?? '') === 'unit' ? ($by['id'] ?? null) : null,   // unit_users.id; admins are in the audit log
                 'reviewer_name' => (string) ($by['name'] ?? '') . (($by['type'] ?? '') === 'admin' ? ' (admin)' : ''),
@@ -74,7 +80,12 @@ class LeaveActions
                 'review_note' => $note,
                 'updated_at' => now(),
             ]);
+
+            return true;
         });
+        if (!$done) {
+            return [false, 'This request was already decided or withdrawn.'];
+        }
 
         Log::channel('audit')->info('leave.' . $status, [
             'leave_id' => $id, 'member_user_id' => $leave->user_id, 'serial_number' => $leave->serial_number,
