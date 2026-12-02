@@ -443,4 +443,27 @@ class FunctionalUnitsTest extends TestCase
         $this->withSession($super)->get('/admin/units')->assertOk()->assertSee('RBAS');
         $this->withSession($super)->get('/admin/units-admin')->assertOk()->assertSee('Coast Guard Retirement and Benefits Administration Service');
     }
+
+    public function test_sidebar_shows_only_the_accounts_own_unit_pages()
+    {
+        $hrpc = $this->staff('HRPC', 'head,processor,reviewer,approver,recorder');
+        $html = $this->withSession($this->sess($hrpc))->get('/admin/units/HRPC')->assertOk()->getContent();
+        $nav = substr($html, strpos($html, '<nav class="pcg-nav">'), 6000);
+        $nav = substr($nav, 0, strpos($nav, '</nav>'));
+        foreach (['HRPC · Human Resource Procurement Center', 'All cases', 'New application', 'Recruitment cycles', 'Handoffs', '/admin/units/HRPC/cases'] as $want) {
+            $this->assertStringContainsString($want, $nav);
+        }
+        foreach (['CMC', 'PMC', 'GAD', 'RBAS', 'Units, staff and policies', 'Personnel'] as $not) {
+            $this->assertStringNotContainsString($not, $nav);
+        }
+        $this->withSession($this->sess($hrpc))->get('/admin/units/HRPC/cycles')->assertOk();
+
+        $cmc = $this->staff('CMC', 'head,processor');
+        $this->withSession($this->sess($cmc))->get('/admin/units/CMC/career')->assertOk()->assertSee('Career profiles');
+        $this->withSession($this->sess($cmc))->get('/admin/units/CMC/career?serial_number=NOPE')->assertRedirect(route('admin.units.career.search', 'CMC'));
+
+        $super = $this->withSession($this->sess($this->account(AdminUser::ROLE_SUPER)))->get('/admin/units')->assertOk()->getContent();
+        $this->assertStringContainsString('All units', $super);
+        $this->assertStringContainsString('Units, staff and policies', $super);
+    }
 }

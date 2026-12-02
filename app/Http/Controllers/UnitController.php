@@ -523,12 +523,15 @@ class UnitController extends Controller
 
     public function careerSearch(Request $request, string $code)
     {
-        $this->unitOr404($code);
+        $unit = $this->unitOr404($code);
         abort_unless(strtoupper($code) === 'CMC' && UnitAccess::isMember($this->admin(), 'CMC'), 404);
+        if (!$request->filled('serial_number')) {
+            return view('admin.units.career-search', ['unit' => $unit]);
+        }
         $serial = Personnel::normalizeSerial((string) $request->validate(['serial_number' => 'required|string|max:100'])['serial_number']);
         $person = Personnel::query()->whereRaw('UPPER(TRIM(serial_number)) = ?', [$serial])->first();
         if (!$person) {
-            return back()->withErrors(['serial_number' => 'No personnel record has that serial number.']);
+            return redirect()->route('admin.units.career.search', 'CMC')->withErrors(['serial_number' => 'No personnel record has that serial number.'])->withInput();
         }
 
         return redirect()->route('admin.units.career', ['CMC', $person->id]);
