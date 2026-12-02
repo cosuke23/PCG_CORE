@@ -1,12 +1,12 @@
 @extends('layouts.admin')
 
-@section('title', 'New ' . strtolower($def['label']))
+@section('title', \App\Support\Units\UnitCases::newLabel($def['label']))
 
 @section('content')
     <div class="pcg-page">
         <div class="pcg-page__header">
             <div>
-                <h2>New {{ strtolower($def['label']) }} in {{ $unit->code }}</h2>
+                <h2>{{ \App\Support\Units\UnitCases::newLabel($def['label']) }} in {{ $unit->code }}</h2>
                 <p>It starts as a draft. Nothing is decided until the workflow steps are recorded by the people authorized for them.</p>
             </div>
             <a class="pcg-btn pcg-btn--ghost" href="{{ route('admin.units.dashboard', $unit->code) }}">Back</a>

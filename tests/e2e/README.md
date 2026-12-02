@@ -25,7 +25,12 @@ node tests/e2e/flow-new-modules.js      # unit sign-in code, leave summary + CSV
                                         # notifications bell + app poll, unit check fixes, audit Who filter, privacy consent, /health
 node tests/e2e/flow-units.js            # functional units: unit staff accounts, HRPC roles, rule activation only after a verified source,
                                         # application draft -> return -> approve (not the preparer) -> order -> appointment, one personnel record, handoffs
+node tests/e2e/flow-units-more.js       # CMC dossier -> recommendation -> approval by someone else -> order changes the rank; PMC absence (AWOL only
+                                        # with the attached order), leave check; GAD plan line, report hides small groups, referral handlers only;
+                                        # RBAS beneficiary verified by someone else, approval is not payment, "paid" only from the evidenced outcome
 ```
+
+Each flow signs the demo super admin in, and admin sign-in allows 5 tries a minute per email: leave a minute between two flows.
 
 `.env` for the run: `APP_ENV=local`, `DB_DATABASE=pcg_core_dev`, `PCG_ADMIN_2FA=totp` (the scripts compute authenticator codes). Add `MAIL_MAILER=log` and `MAIL_LOG_CHANNEL=mail` too (the log mailer writes at debug level, so emails land in `storage/logs/mail-*.log` whatever `LOG_LEVEL` is): new accounts get their temporary password by email, and `flows-admin.js` reads it from `storage/logs/laravel.log` (`emailedPassword()` in `lib.js`); unit and M1 checker sign-in codes are read the same way (`passUnitCode()`). The seeder
 creates admin@ / hr@ / lms@demo.test (password `Admin@Demo12345`) with two-factor

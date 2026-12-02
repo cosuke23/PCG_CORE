@@ -39,7 +39,7 @@
                 <div class="pcg-card__header"><h3 id="new-h">Start a case</h3></div>
                 <div class="pcg-card__body pcg-actions">
                     @foreach ($types as $key => $t)
-                        <a class="pcg-btn pcg-btn--secondary" href="{{ route('admin.units.create', [$unit->code, 'type' => $key]) }}"><i class="fa-solid fa-plus" aria-hidden="true"></i> New {{ strtolower($t['label']) }}</a>
+                        <a class="pcg-btn pcg-btn--secondary" href="{{ route('admin.units.create', [$unit->code, 'type' => $key]) }}"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ \App\Support\Units\UnitCases::newLabel($t['label']) }}</a>
                     @endforeach
                     @if ($unit->code === 'HRPC')
                         <a class="pcg-btn pcg-btn--ghost" href="{{ route('admin.units.cycles', 'HRPC') }}">Recruitment cycles</a>

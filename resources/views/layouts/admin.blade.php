@@ -110,7 +110,7 @@
                         @include('layouts.partials.nav-link', ['href' => route('admin.units.cases', $uCode), 'icon' => 'folder-open', 'label' => 'All cases', 'active' => $onUnit($uCode, 'admin.units.cases') || $onUnit($uCode, 'admin.units.case')])
                         @if (in_array('processor', $myUnits[$uCode]->role_list, true))
                             @foreach (\App\Support\Units\UnitCases::typesFor($uCode, (int) session('admin_user_id')) as $tKey => $tDef)
-                                @include('layouts.partials.nav-link', ['href' => route('admin.units.create', [$uCode, 'type' => $tKey]), 'icon' => 'plus', 'label' => 'New ' . strtolower($tDef['label']), 'active' => $onUnit($uCode, 'admin.units.create') && request()->query('type') === $tKey])
+                                @include('layouts.partials.nav-link', ['href' => route('admin.units.create', [$uCode, 'type' => $tKey]), 'icon' => 'plus', 'label' => \App\Support\Units\UnitCases::newLabel($tDef['label']), 'active' => $onUnit($uCode, 'admin.units.create') && request()->query('type') === $tKey])
                             @endforeach
                         @endif
                         @foreach ($unitExtra[$uCode] ?? [] as [$r, $i, $l, $pat])

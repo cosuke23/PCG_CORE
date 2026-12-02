@@ -360,6 +360,23 @@ class FunctionalUnitsTest extends TestCase
         $this->withSession($this->sess($this->account(AdminUser::ROLE_SUPER)))->get("/admin/units/GAD/cases/{$id}")->assertNotFound();
     }
 
+    public function test_gad_line_with_blank_amounts_is_saved_with_zeros()
+    {
+        $p = $this->staff('GAD', 'processor');
+        $id = $this->create($p, 'GAD', ['type' => 'gad_plan', 'year' => '2026', 'office' => 'MEPCOM']);
+        $this->withSession($this->sess($p))->post("/admin/units/GAD/cases/{$id}/items", [
+            'activity' => 'Gender sensitivity training', 'budget' => '50000', 'expenditure' => '', 'participants_female' => '3', 'participants_male' => '12',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $item = DB::table('unit_case_items')->where('case_id', $id)->first();
+        $this->assertNotNull($item);
+        $this->assertSame(0.0, (float) $item->expenditure);
+        $this->assertSame(0, (int) $item->participants_other);
+        $this->assertSame(12, (int) $item->participants_male);
+        // the sidebar and forms keep a leading acronym
+        $this->assertSame('New GAD plan and budget', \App\Support\Units\UnitCases::newLabel('GAD Plan and Budget'));
+        $this->assertSame('New promotion dossier', \App\Support\Units\UnitCases::newLabel('Promotion dossier'));
+    }
+
     public function test_rbas_approval_is_not_payment()
     {
         $this->person('RT-1', $this->mepcom);
@@ -428,7 +445,7 @@ class FunctionalUnitsTest extends TestCase
             $this->withSession($s)->get("/admin/units/{$code}/cases")->assertOk();
             $this->withSession($s)->get("/admin/units/{$code}/handoffs")->assertOk();
             foreach (\App\Support\Units\UnitCases::typesFor($code, $head->id) as $type => $def) {
-                $this->withSession($s)->get("/admin/units/{$code}/cases/new?type={$type}")->assertOk()->assertSee(strtolower($def['label']));
+                $this->withSession($s)->get("/admin/units/{$code}/cases/new?type={$type}")->assertOk()->assertSee(\App\Support\Units\UnitCases::newLabel($def['label']));
             }
         }
         $cmc = DB::table('functional_unit_members')->where('functional_unit_id', DB::table('functional_units')->where('code', 'CMC')->value('id'))->value('admin_user_id');

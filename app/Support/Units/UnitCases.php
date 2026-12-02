@@ -211,6 +211,16 @@ class UnitCases
     }
 
     /** Statuses in which the form may still change. */
+    /** "New promotion dossier", "New GAD plan and budget": lower case, but a leading acronym stays as written. */
+    public static function newLabel(string $label): string
+    {
+        $words = explode(' ', $label);
+        $first = array_shift($words);
+        $first = preg_match('/^[A-Z]{2,}$/', $first) ? $first : mb_strtolower($first);
+
+        return trim('New ' . $first . ' ' . mb_strtolower(implode(' ', $words)));
+    }
+
     public static function editable(array $def, object $case): bool
     {
         $first = array_key_first($def['statuses']);
