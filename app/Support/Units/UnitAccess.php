@@ -185,12 +185,13 @@ class UnitAccess
      * Staffing readiness of a unit, from the workflows in config('pcg_units.case_types'):
      * steps nobody can take (no active member holds the role; restricted case types need
      * sensitive handlers), and steps only the same person could take, which separation of
-     * duties refuses (not the preparer, not whoever recorded the earlier step). Nothing is
+     * duties refuses (not the preparer, not whoever recorded the earlier step). With $viewer,
+     * only the case types that account may see (as on its unit pages). Nothing is
      * filled in automatically; this only says what a super admin still has to assign.
      *
      * @return array{staff: int, handlers: int, needs_handlers: bool, missing: list<string>, same_person: list<string>, ready: bool}
      */
-    public static function readiness(string $code): array
+    public static function readiness(string $code, ?int $viewer = null): array
     {
         $unit = self::unit($code);
         $holders = [];
@@ -207,7 +208,9 @@ class UnitAccess
         $missing = [];
         $samePerson = [];
         $needsHandlers = false;
-        foreach (config('pcg_units.case_types') as $t) {
+        // a viewer (unit page) hears only about the case types they may see; handlers-only types stay hidden
+        $types = $viewer !== null ? UnitCases::typesFor($code, $viewer) : config('pcg_units.case_types');
+        foreach ($types as $t) {
             if ($t['unit'] !== strtoupper($code)) {
                 continue;
             }

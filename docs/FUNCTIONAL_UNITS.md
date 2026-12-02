@@ -106,6 +106,8 @@ Activating a rule needs: a new version with text, a source, page or section, eff
 
 ## Operating guide (short)
 
+Each unit also has **How this unit works** (`/admin/units/{code}/guide`, in its sidebar): the steps of every case type, who takes each, what it needs and who may never take it, built from `config/pcg_units.php` so it matches what the system enforces.
+
 1. Super admin: `/admin/units-admin`. Set each unit's parent office and jurisdiction, add staff (one role per person where possible), designate sensitive handlers for PMC and GAD.
 2. HRPC head: create recruitment cycles. Once a scheme rule is active, processors file applications. Reviewers move them, the approver records the decision with its reference, and the recorder records the appointment with the order attached and the assigned serial number. The person is linked once, and PMC and CMC each get a handoff.
 3. CMC: processor builds the dossier, recorder records the board recommendation, a different approver records approval, recorder attaches the promotion order and records it. The rank of record changes on that date, with promotion history kept.

@@ -408,6 +408,25 @@ class FunctionalUnitsTest extends TestCase
             ->assertSee('need more staff before every step can run')->assertSee('Absence case: filing a case needs a processor');
     }
 
+    public function test_unit_guide_lists_steps_and_hides_handlers_only_types()
+    {
+        $cmc = $this->staff('CMC', 'head,processor,reviewer,approver,recorder');
+        $this->withSession($this->sess($cmc))->get('/admin/units/CMC/guide')->assertOk()
+            ->assertSee('Record Promotion Order')->assertSee('Whoever prepared or submitted the case')
+            ->assertSee('whoever took &quot;Record board recommendation&quot;', false)
+            ->assertSee('the document attached to the case first')
+            ->assertSee('Record approval by the approving authority&quot; needs a second person', false);
+        $this->withSession($this->sess($cmc))->get('/admin/units/CMC')->assertSee('/admin/units/CMC/guide#separation', false);
+
+        $ordinary = $this->staff('GAD', 'head');
+        $handler = $this->staff('GAD', 'processor,sensitive_handler');
+        $this->withSession($this->sess($ordinary))->get('/admin/units/GAD/guide')->assertOk()
+            ->assertSee('GAD Plan and Budget')->assertDontSee('Restricted referral');
+        $this->withSession($this->sess($handler))->get('/admin/units/GAD/guide')->assertOk()->assertSee('Restricted referral');
+        // another unit's guide is not open to unit staff
+        $this->withSession($this->sess($cmc))->get('/admin/units/GAD/guide')->assertNotFound();
+    }
+
     public function test_rbas_approval_is_not_payment()
     {
         $this->person('RT-1', $this->mepcom);

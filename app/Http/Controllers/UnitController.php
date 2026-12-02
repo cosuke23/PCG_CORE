@@ -103,7 +103,48 @@ class UnitController extends Controller
                 ->where(fn ($q) => $q->whereNull('role')->orWhereIn('role', $roles ?: ['-']))->orderByDesc('id')->limit(8)->get(),
             'policies' => UnitPolicies::ready() ? DB::table('policy_rules')->where('unit_code', $unit->code)->orderBy('rule_key')->orderByDesc('version')->get()->unique('rule_key') : collect(),
             'blocked' => $this->blockedRoles($code),
-            'samePerson' => UnitAccess::readiness($code)['same_person'],
+            'samePerson' => UnitAccess::readiness($code, $admin)['same_person'],
+        ]);
+    }
+
+    /**
+     * How this unit works: the steps of each case type, who takes them and what each needs,
+     * built from config('pcg_units.case_types') so it always matches what the system enforces.
+     * Handlers-only types are listed only for sensitive handlers, as everywhere else.
+     */
+    public function guide(string $code)
+    {
+        $unit = $this->unitOr404($code);
+        $admin = $this->admin();
+        $types = UnitCases::typesFor($code, $admin);
+        $steps = [];
+        foreach ($types as $type => $def) {
+            foreach ($def['transitions'] as $key => $t) {
+                $needs = array_keys(array_filter([
+                    'a reason' => !empty($t['reason']), 'the reference of the decision or order' => !empty($t['reference']),
+                    'its date' => !empty($t['date']), 'the document attached to the case first' => !empty($t['evidence']),
+                ]));
+                $notBy = [];
+                if (!empty($t['not_preparer'])) {
+                    $notBy[] = 'whoever prepared or submitted the case';
+                }
+                foreach ($t['not_actor_of'] ?? [] as $k) {
+                    $notBy[] = 'whoever took "' . ($def['transitions'][$k]['label'] ?? $k) . '"';
+                }
+                $steps[$type][$key] = [
+                    'label' => $t['label'], 'role' => $t['role'],
+                    'from' => array_map(fn ($st) => $def['statuses'][$st] ?? $st, (array) $t['from']),
+                    'to' => $def['statuses'][$t['to']] ?? $t['to'],
+                    'needs' => $needs, 'not_by' => $notBy,
+                ];
+            }
+        }
+
+        return view('admin.units.guide', [
+            'unit' => $unit, 'code' => strtoupper($code), 'types' => $types, 'steps' => $steps,
+            'roles' => UnitAccess::roles($admin, $code), 'roleNames' => config('pcg_units.roles'),
+            'about' => config('pcg_units.units.' . strtoupper($code) . '.responsibility'),
+            'readiness' => UnitAccess::readiness($code, $admin),
         ]);
     }
 

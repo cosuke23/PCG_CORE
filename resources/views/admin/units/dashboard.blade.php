@@ -17,12 +17,13 @@
             <div class="pcg-actions">
                 <a class="pcg-btn pcg-btn--secondary" href="{{ route('admin.units.cases', $unit->code) }}">All cases</a>
                 <a class="pcg-btn pcg-btn--secondary" href="{{ route('admin.units.handoffs', $unit->code) }}">Handoffs</a>
+                <a class="pcg-btn pcg-btn--ghost" href="{{ route('admin.units.guide', $unit->code) }}"><i class="fa-solid fa-circle-question" aria-hidden="true"></i> How this unit works</a>
             </div>
         </div>
 
         @if ($samePerson)
             <div class="pcg-alert pcg-alert--warning" role="status">
-                <strong>{{ count($samePerson) }} {{ count($samePerson) === 1 ? 'step needs' : 'steps need' }} a second staff member in {{ $unit->code }}.</strong> The person who prepares a case cannot also approve or record it, so with the current staff these steps stay blocked: {{ implode('; ', array_slice($samePerson, 0, 4)) }}{{ count($samePerson) > 4 ? '; and ' . (count($samePerson) - 4) . ' more' : '' }}. A super admin adds staff on Units, staff and policies.
+                <strong>{{ count($samePerson) }} {{ count($samePerson) === 1 ? 'step needs' : 'steps need' }} a second staff member in {{ $unit->code }}.</strong> The person who prepares a case cannot also approve or record it, so with the current staff these steps stay blocked: {{ implode('; ', array_slice($samePerson, 0, 4)) }}{{ count($samePerson) > 4 ? '; and ' . (count($samePerson) - 4) . ' more' : '' }}. A super admin adds staff on Units, staff and policies. <a href="{{ route('admin.units.guide', $unit->code) }}#separation">Why?</a>
             </div>
         @endif
         @if ($blocked)
