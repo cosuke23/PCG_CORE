@@ -90,10 +90,40 @@
                 @endif
 
                 @if ($can('units.access'))
-                    <div class="pcg-nav__section">Functional units</div>
-                    @include('layouts.partials.nav-link', $link('admin.units.index', 'building-user', 'HRPC · CMC · PMC · GAD · RBAS', 'admin.units.*'))
-                    @if ($can('units.manage'))
-                        @include('layouts.partials.nav-link', $link('admin.units-admin.index', 'sliders', 'Units, staff and policies', 'admin.units-admin.*'))
+                    @php
+                        $myUnits = \App\Support\Units\UnitAccess::memberships(session('admin_user_id') ? (int) session('admin_user_id') : null);
+                        $unitRows = $myUnits->isEmpty() ? collect() : \Illuminate\Support\Facades\DB::table('functional_units')->whereIn('code', $myUnits->keys()->all())->orderBy('code')->get()->keyBy('code');
+                        $curUnit = strtoupper((string) request()->route('code'));
+                        $onUnit = fn ($code, $route) => request()->routeIs($route) && $curUnit === $code;
+                        $unitIcons = ['HRPC' => 'user-plus', 'CMC' => 'ranking-star', 'PMC' => 'id-card-clip', 'GAD' => 'venus-mars', 'RBAS' => 'hand-holding-heart'];
+                        $unitExtra = [
+                            'HRPC' => [['admin.units.cycles', 'calendar-week', 'Recruitment cycles', 'admin.units.cycles*']],
+                            'CMC' => [['admin.units.career.search', 'route', 'Career profiles', 'admin.units.career*']],
+                            'PMC' => [['admin.units.leave', 'scale-balanced', 'Leave monitoring', 'admin.units.leave']],
+                            'GAD' => [['admin.units.report', 'chart-pie', 'GAD report', 'admin.units.report']],
+                            'RBAS' => [],
+                        ];
+                    @endphp
+                    @foreach ($unitRows as $uCode => $u)
+                        <div class="pcg-nav__section">{{ $uCode }} · {{ $u->name }}</div>
+                        @include('layouts.partials.nav-link', ['href' => route('admin.units.dashboard', $uCode), 'icon' => $unitIcons[$uCode] ?? 'building-user', 'label' => 'Dashboard', 'active' => $onUnit($uCode, 'admin.units.dashboard')])
+                        @include('layouts.partials.nav-link', ['href' => route('admin.units.cases', $uCode), 'icon' => 'folder-open', 'label' => 'All cases', 'active' => $onUnit($uCode, 'admin.units.cases') || $onUnit($uCode, 'admin.units.case')])
+                        @if (in_array('processor', $myUnits[$uCode]->role_list, true))
+                            @foreach (\App\Support\Units\UnitCases::typesFor($uCode, (int) session('admin_user_id')) as $tKey => $tDef)
+                                @include('layouts.partials.nav-link', ['href' => route('admin.units.create', [$uCode, 'type' => $tKey]), 'icon' => 'plus', 'label' => 'New ' . strtolower($tDef['label']), 'active' => $onUnit($uCode, 'admin.units.create') && request()->query('type') === $tKey])
+                            @endforeach
+                        @endif
+                        @foreach ($unitExtra[$uCode] ?? [] as [$r, $i, $l, $pat])
+                            @include('layouts.partials.nav-link', ['href' => route($r, $uCode), 'icon' => $i, 'label' => $l, 'active' => $onUnit($uCode, $pat)])
+                        @endforeach
+                        @include('layouts.partials.nav-link', ['href' => route('admin.units.handoffs', $uCode), 'icon' => 'right-left', 'label' => 'Handoffs', 'active' => $onUnit($uCode, 'admin.units.handoffs')])
+                    @endforeach
+                    @if ($super)
+                        <div class="pcg-nav__section">Functional units</div>
+                        @include('layouts.partials.nav-link', $link('admin.units.index', 'building-user', 'All units', 'admin.units.index'))
+                        @if ($can('units.manage'))
+                            @include('layouts.partials.nav-link', $link('admin.units-admin.index', 'sliders', 'Units, staff and policies', 'admin.units-admin.*'))
+                        @endif
                     @endif
                 @endif
 
