@@ -98,7 +98,7 @@ class UnitController extends Controller
             'byStatus' => $base()->select('c.case_type', 'c.status', DB::raw('COUNT(*) as n'))->groupBy('c.case_type', 'c.status')->get(),
             'pending' => $pending,
             'scheduled' => $this->scheduled($base(), $code),
-            'incoming' => UnitAccess::isMember($admin, $code) ? UnitHandoffs::incoming($code)->whereIn('status', ['sent', 'acknowledged'])->limit(10)->get() : collect(),
+            'incoming' => UnitAccess::isMember($admin, $code) ? UnitHandoffs::incoming($code, UnitAccess::scopeIds($admin, $code))->whereIn('h.status', ['sent', 'acknowledged'])->limit(10)->get() : collect(),
             'notifications' => DB::table('unit_notifications')->where('functional_unit_id', $unit->id)
                 ->where(fn ($q) => $q->whereNull('role')->orWhereIn('role', $roles ?: ['-']))->orderByDesc('id')->limit(8)->get(),
             'policies' => UnitPolicies::ready() ? DB::table('policy_rules')->where('unit_code', $unit->code)->orderBy('rule_key')->orderByDesc('version')->get()->unique('rule_key') : collect(),
@@ -277,6 +277,7 @@ class UnitController extends Controller
     {
         $case = $this->caseOr404($code, $id);
         abort_unless(UnitAccess::canAct($this->admin(), $case, 'head'), 403);
+        $request->validate(['reason' => 'required|string|max:2000']);
         $on = $request->boolean('legal_hold');
         DB::table('unit_cases')->where('id', $id)->update(['legal_hold' => $on, 'updated_at' => now()]);
         UnitCases::event($id, $on ? 'case.legal_hold_on' : 'case.legal_hold_off', $on ? 'Legal hold placed' : 'Legal hold lifted', null, null, $this->admin(), $request->input('reason'));
@@ -375,6 +376,9 @@ class UnitController extends Controller
     {
         $case = $this->caseOr404($code, $id);
         abort_unless(UnitAccess::canAct($this->admin(), $case, 'recorder'), 403);
+        if (in_array((int) $this->admin(), array_map('intval', array_filter([$case->created_by, $case->submitted_by])), true)) {
+            throw ValidationException::withMessages(['status' => 'Separation of duties: you prepared or submitted this case, so someone else records the verification.']);
+        }
         $d = $request->validate(['status' => 'required|in:verified,not_verified', 'reference' => 'required|string|max:200']);
         $done = DB::table('unit_case_beneficiaries')->where('id', $ben)->where('case_id', $case->id)->update([
             'status' => $d['status'], 'verification_reference' => $d['reference'],
@@ -417,7 +421,7 @@ class UnitController extends Controller
 
         return view('admin.units.handoffs', [
             'unit' => $unit,
-            'incoming' => UnitHandoffs::incoming($code)->paginate(25, ['*'], 'in'),
+            'incoming' => UnitHandoffs::incoming($code, UnitAccess::isMember($this->admin(), $code) ? UnitAccess::scopeIds($this->admin(), $code) : null)->paginate(25, ['h.*'], 'in'),
             'outgoing' => DB::table('unit_handoffs as h')->join('unit_cases as c', 'c.id', '=', 'h.case_id')
                 ->where('h.from_unit', $unit->code)->whereIn('h.case_id', UnitAccess::caseQuery($this->admin(), $code)->select('c.id'))
                 ->orderByDesc('h.id')->select('h.*', 'c.reference_no')->paginate(25, ['*'], 'out'),
@@ -428,11 +432,12 @@ class UnitController extends Controller
     public function handoffAct(Request $request, string $code, int $handoff, string $step)
     {
         $this->unitOr404($code);
-        $h = DB::table('unit_handoffs')->where('id', $handoff)->where('to_unit', strtoupper($code))->first();
+        $h = UnitHandoffs::incoming($code, UnitAccess::scopeIds($this->admin(), $code))->where('h.id', $handoff)->first();
         abort_unless($h && (UnitAccess::has($this->admin(), $code, 'processor') || UnitAccess::has($this->admin(), $code, 'reviewer')), 404);
         if ($step === 'acknowledge') {
-            UnitHandoffs::acknowledge($h, $this->admin());
-            return back()->with('success', 'Handoff acknowledged.');
+            return UnitHandoffs::acknowledge($h, $this->admin())
+                ? back()->with('success', 'Handoff acknowledged.')
+                : back()->with('error', 'This handoff was already acknowledged or completed.');
         }
         abort_unless($step === 'complete', 404);
         $d = $request->validate(['response' => 'nullable|string|max:3000', 'attach_history' => 'nullable|boolean']);
@@ -441,7 +446,9 @@ class UnitController extends Controller
             $p = json_decode($h->payload, true) ?: [];
             $response = json_encode(['note' => $response, 'service_history' => UnitHandoffs::serviceHistory((int) ($p['personnel_id'] ?? 0))]);
         }
-        UnitHandoffs::complete($h, $response, $this->admin());
+        if (!UnitHandoffs::complete($h, $response, $this->admin())) {
+            return back()->with('error', 'This handoff was already completed.');
+        }
 
         return back()->with('success', 'Handoff completed.');
     }

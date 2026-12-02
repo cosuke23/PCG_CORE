@@ -126,6 +126,8 @@
                         <form method="POST" action="{{ route('admin.units.legal-hold', [$code, $case->id]) }}" class="pcg-inline-form">
                             @csrf
                             <input type="hidden" name="legal_hold" value="{{ $case->legal_hold ? 0 : 1 }}">
+                            <label class="pcg-visually-hidden" for="lh-reason">Reason</label>
+                            <input class="pcg-input pcg-input--sm" id="lh-reason" name="reason" required maxlength="2000" placeholder="Reason (required)">
                             <button class="pcg-btn pcg-btn--ghost pcg-btn--sm" type="submit">{{ $case->legal_hold ? 'Lift legal hold' : 'Place legal hold' }}</button>
                         </form>
                     @endif

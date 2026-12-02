@@ -43,9 +43,19 @@ class UnitHandoffs
     }
 
     /** Handoffs addressed to $code (what the receiving unit sees: payload only). */
-    public static function incoming(string $code)
+    /**
+     * Handoffs received by a unit. A member limited to part of the organization sees only
+     * handoffs whose originating case is about someone in that part (or about no one).
+     */
+    public static function incoming(string $code, ?array $scopeIds = null)
     {
-        return DB::table('unit_handoffs')->where('to_unit', strtoupper($code))->orderByDesc('id');
+        $q = DB::table('unit_handoffs as h')->where('h.to_unit', strtoupper($code))->orderByDesc('h.id')->select('h.*');
+        if ($scopeIds !== null) {
+            $q->join('unit_cases as sc', 'sc.id', '=', 'h.case_id')
+                ->where(fn ($w) => $w->whereNull('sc.subject_org_unit_id')->orWhereIn('sc.subject_org_unit_id', $scopeIds ?: [0]));
+        }
+
+        return $q;
     }
 
     /** Service history as minimum data: rank history and assignments with dates, no other personal details. */
@@ -69,20 +79,32 @@ class UnitHandoffs
         ];
     }
 
-    public static function acknowledge(object $handoff, int $adminId): void
+    /** False when it was already acknowledged or completed (nothing is written twice). */
+    public static function acknowledge(object $handoff, int $adminId): bool
     {
-        DB::table('unit_handoffs')->where('id', $handoff->id)->where('status', 'sent')
+        $done = DB::table('unit_handoffs')->where('id', $handoff->id)->where('status', 'sent')
             ->update(['status' => 'acknowledged', 'acknowledged_by' => $adminId, 'acknowledged_at' => now(), 'updated_at' => now()]);
+        if (!$done) {
+            return false;
+        }
         UnitCases::event($handoff->case_id, 'handoff.acknowledged', $handoff->to_unit . ' acknowledged the handoff', null, null, $adminId);
         AdminAudit::record('unit_handoff.acknowledged', 'handoff #' . $handoff->id, ['to' => $handoff->to_unit]);
+
+        return true;
     }
 
-    public static function complete(object $handoff, string $response, int $adminId): void
+    /** False when it was already completed. */
+    public static function complete(object $handoff, string $response, int $adminId): bool
     {
-        DB::table('unit_handoffs')->where('id', $handoff->id)->whereIn('status', ['sent', 'acknowledged'])
+        $done = DB::table('unit_handoffs')->where('id', $handoff->id)->whereIn('status', ['sent', 'acknowledged'])
             ->update(['status' => 'completed', 'response' => $response, 'completed_by' => $adminId, 'completed_at' => now(),
                 'acknowledged_by' => $handoff->acknowledged_by ?? $adminId, 'acknowledged_at' => $handoff->acknowledged_at ?? now(), 'updated_at' => now()]);
+        if (!$done) {
+            return false;
+        }
         UnitCases::event($handoff->case_id, 'handoff.completed', $handoff->to_unit . ' completed the handoff', null, null, $adminId);
         AdminAudit::record('unit_handoff.completed', 'handoff #' . $handoff->id, ['to' => $handoff->to_unit]);
+
+        return true;
     }
 }
