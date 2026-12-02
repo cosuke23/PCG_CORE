@@ -511,10 +511,26 @@ class UnitController extends Controller
                 ->whereRaw('UPPER(TRIM(s.serial_number)) = ?', [Personnel::normalizeSerial($person->serial_number)])
                 ->whereNotNull('s.date_ended')->get(['t.course_name', 's.date_attended', 's.date_ended'])
             : collect();
+        // awards and decorations from the SOI (CG awards recorded by the Adjutant or declared by the member)
+        $serial = Personnel::normalizeSerial($person->serial_number);
+        $awardsFrom = function (string $table, array $cols) use ($serial) {
+            if (!\Illuminate\Support\Facades\Schema::hasTable($table)) {
+                return collect();
+            }
+            $cols = array_values(array_filter($cols, fn ($c) => \Illuminate\Support\Facades\Schema::hasColumn($table, $c)));
+
+            return DB::table($table)->whereRaw('UPPER(TRIM(serial_number)) = ?', [$serial])
+                ->whereNotNull('type')->where('type', '<>', '')->orderBy('id')->get(array_merge(['id', 'type', 'authority'], $cols));
+        };
+        $awards = [
+            'cg' => $awardsFrom('reinlist_cg_awards_decorations', ['added_by']),
+            'other' => $awardsFrom('reinlist_awards', ['category']),
+            'civilian' => $awardsFrom('reinlist_civilian_awards', []),
+        ];
         AdminAudit::record('cmc.career_viewed', 'personnel #' . $person->id);
 
         return view('admin.units.career', [
-            'unit' => $unit, 'person' => $person, 'lms' => $lms,
+            'unit' => $unit, 'person' => $person, 'lms' => $lms, 'awards' => $awards,
             'dossiers' => UnitAccess::caseQuery($this->admin(), 'CMC')->where('c.personnel_id', $person->id)->orderByDesc('c.id')->get(['c.id', 'c.reference_no', 'c.status', 'c.case_type']),
             'requirements' => UnitPolicies::latest('cmc.promotion.requirements'),
             'requirementsActive' => UnitPolicies::active('cmc.promotion.requirements'),

@@ -41,12 +41,36 @@
                 @else
                     <ol class="pcg-timeline pcg-card__body">
                         @foreach ($person->assignments->sortBy('start_date') as $a)
-                            <li><strong>{{ optional($a->orgUnit)->name }}</strong><span class="pcg-table__muted">{{ $a->start_date }} – {{ $a->end_date ?? 'present' }}</span></li>
+                            <li><strong>{{ optional($a->orgUnit)->name }}</strong><span class="pcg-table__muted">{{ $a->start_date ? \Illuminate\Support\Carbon::parse($a->start_date)->format('M j, Y') : '—' }} – {{ $a->end_date ? \Illuminate\Support\Carbon::parse($a->end_date)->format('M j, Y') : 'present' }}</span></li>
                         @endforeach
                     </ol>
                 @endif
             </section>
         </div>
+
+        @php $awardCount = $awards['cg']->count() + $awards['other']->count() + $awards['civilian']->count(); @endphp
+        <section class="pcg-card pcg-mt" aria-labelledby="aw-h">
+            <div class="pcg-card__header"><h3 id="aw-h">{{ $awardCount ? $awardCount . ' ' . ($awardCount === 1 ? 'award' : 'awards') . ' and decorations' : 'Awards and decorations' }}</h3></div>
+            @if (!$awardCount)
+                <p class="pcg-empty">None recorded. Coast Guard awards are recorded by the Adjutant; other awards come from the member's SOI.</p>
+            @else
+                <div class="pcg-table-wrap"><table class="pcg-table">
+                    <thead><tr><th scope="col">Award</th><th scope="col">Kind</th><th scope="col">Authority</th><th scope="col">Source</th></tr></thead>
+                    <tbody>
+                        @foreach ($awards['cg'] as $w)
+                            <tr><td>{{ $w->type }}</td><td>Coast Guard award / decoration</td><td>{{ $w->authority ?: '—' }}</td>
+                                <td>@if (!empty($w->added_by))<span class="pcg-badge pcg-badge--success">Recorded by the Adjutant</span>@else<span class="pcg-badge">Declared in the SOI</span>@endif</td></tr>
+                        @endforeach
+                        @foreach ($awards['other'] as $w)
+                            <tr><td>{{ $w->type }}</td><td>{{ !empty($w->category) ? $w->category : 'Other award' }}</td><td>{{ $w->authority ?: '—' }}</td><td><span class="pcg-badge">Declared in the SOI</span></td></tr>
+                        @endforeach
+                        @foreach ($awards['civilian'] as $w)
+                            <tr><td>{{ $w->type }}</td><td>Civilian award</td><td>{{ $w->authority ?: '—' }}</td><td><span class="pcg-badge">Declared in the SOI</span></td></tr>
+                        @endforeach
+                    </tbody>
+                </table></div>
+            @endif
+        </section>
 
         <div class="pcg-grid pcg-grid--even pcg-mt">
             <section class="pcg-card" aria-labelledby="tr-h">
