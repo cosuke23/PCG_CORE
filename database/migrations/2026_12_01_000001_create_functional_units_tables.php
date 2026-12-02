@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Schema;
  *   policy_sources           source register (issuer, document, date, section, URL, status)
  *   policy_rules             versioned, inactive-by-default rules with source, effective date and owner
  *   recruitment_cycles       HRPC recruitment cycles
- *   applicants               one record per applicant person (repeat applications link here)
+ *   (applicants: see 2026_12_02_000001, hrpc_applicants)               one record per applicant person (repeat applications link here)
  *   unit_cases               every case of every unit (one row per application, dossier, case…)
  *   unit_case_events         append-only history of each case
  *   unit_case_attachments    encrypted attachments (AES-256-GCM, SecureFiles)
@@ -120,21 +120,9 @@ return new class extends Migration
             $t->timestamps();
         });
 
-        $make('applicants', function (Blueprint $t) {
-            $t->id();
-            $t->string('last_name', 100);
-            $t->string('first_name', 100);
-            $t->string('middle_name', 100)->nullable();
-            $t->string('suffix', 20)->nullable();
-            $t->date('birth_date')->nullable();
-            $t->string('email', 190)->nullable()->index();
-            $t->string('contact_number', 50)->nullable();
-            $t->string('match_key', 250)->index();                     // normalized name + birth date, to avoid duplicate people
-            $t->unsignedBigInteger('personnel_id')->nullable()->index(); // linked only after a recorded appointment
-            $t->dateTime('linked_at')->nullable();
-            $t->unsignedBigInteger('linked_case_id')->nullable();
-            $t->timestamps();
-        });
+        // HRPC applicants live in hrpc_applicants (migration 2026_12_02_000001): the name
+        // "applicants" is taken by a legacy table in pcg_core (face verification), which this
+        // migration must never reuse or change.
 
         $make('unit_cases', function (Blueprint $t) {
             $t->id();

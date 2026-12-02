@@ -115,6 +115,7 @@ Activating a rule needs: a new version with text, a source, page or section, eff
 
 ## Data and safety
 
+- Migration `2026_12_02_000001_create_hrpc_applicants_table` adds `hrpc_applicants` (HRPC applicant persons). The name `applicants` belongs to a legacy table in `pcg_core` (face verification) and is never used or changed by the units.
 - Migration `2026_12_01_000001_create_functional_units_tables` is additive. It creates only missing tables, and `down()` drops only the tables it created (state in `storage/app/migration-state`).
 - Attachments are AES-256-GCM (`SecureFiles`) under `config('pcg.document_root')/unit-cases/{case}`, served after the access check. Downloads are audited.
 - Legal hold and retention-until on each case; nothing is deleted by this module.

@@ -226,7 +226,7 @@ class UnitController extends Controller
             'beneficiaries' => DB::table('unit_case_beneficiaries')->where('case_id', $case->id)->orderBy('id')->get(),
             'handoffs' => DB::table('unit_handoffs')->where('case_id', $case->id)->orderBy('id')->get(),
             'person' => $case->personnel_id ? Personnel::with(['rank', 'currentAssignment.orgUnit'])->find($case->personnel_id) : null,
-            'applicant' => $case->applicant_id ? DB::table('applicants')->find($case->applicant_id) : null,
+            'applicant' => $case->applicant_id ? DB::table('hrpc_applicants')->find($case->applicant_id) : null,
             'otherApplications' => $case->applicant_id ? DB::table('unit_cases')->where('applicant_id', $case->applicant_id)->where('id', '<>', $case->id)->get(['id', 'reference_no', 'status']) : collect(),
             'editable' => UnitCases::editable($def, $case) && (UnitAccess::canAct($admin, $case, 'processor') || UnitAccess::canAct($admin, $case, 'reviewer')),
             'roles' => UnitAccess::roles($admin, $code),

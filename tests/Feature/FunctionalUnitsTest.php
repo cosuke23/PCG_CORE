@@ -235,12 +235,12 @@ class FunctionalUnitsTest extends TestCase
         $this->assertSame('2026-12-01', substr((string) $case->effective_date, 0, 10));
         $person = Personnel::where('serial_number', 'NEW-1')->firstOrFail();
         $this->assertSame($person->id, (int) $case->personnel_id);
-        $this->assertSame($person->id, (int) DB::table('applicants')->value('personnel_id'));
+        $this->assertSame($person->id, (int) DB::table('hrpc_applicants')->value('personnel_id'));
         $this->assertSame(['CMC', 'PMC'], DB::table('unit_handoffs')->orderBy('to_unit')->pluck('to_unit')->all());
 
         // the same applicant again: one applicant record, and no second link
         $id2 = $this->create($p, 'HRPC', $input);
-        $this->assertSame(1, DB::table('applicants')->count());
+        $this->assertSame(1, DB::table('hrpc_applicants')->count());
         $this->act($p, 'HRPC', $id2, 'submit');
         foreach (['review', 'screen', 'forward'] as $step) {
             $this->act($r, 'HRPC', $id2, $step);
@@ -531,5 +531,14 @@ class FunctionalUnitsTest extends TestCase
         $this->withSession($this->sess($head))->post("/admin/units/RBAS/cases/{$in}/legal-hold", ['legal_hold' => 1])->assertSessionHasErrors('reason');
         $this->withSession($this->sess($head))->post("/admin/units/RBAS/cases/{$in}/legal-hold", ['legal_hold' => 1, 'reason' => 'Pending claim dispute'])->assertSessionHas('success');
         $this->assertTrue((bool) DB::table('unit_cases')->where('id', $in)->value('legal_hold'));
+    }
+
+    public function test_hrpc_applicants_have_their_own_table_and_the_legacy_applicants_name_is_left_alone()
+    {
+        $this->assertTrue(Schema::hasTable('hrpc_applicants'));
+        $this->assertFalse(Schema::hasTable('applicants'));   // the units migrations never create or change "applicants"
+        $migration = require base_path('database/migrations/2026_12_02_000001_create_hrpc_applicants_table.php');
+        $migration->up();                                      // idempotent
+        $this->assertTrue(Schema::hasColumn('hrpc_applicants', 'match_key'));
     }
 }
