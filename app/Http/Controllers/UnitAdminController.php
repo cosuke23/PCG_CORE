@@ -7,6 +7,7 @@ use App\Models\OrgUnit;
 use App\Support\AdminAudit;
 use App\Support\Units\UnitPolicies;
 use Illuminate\Http\Request;
+use App\Support\Units\UnitAccess;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -30,6 +31,7 @@ class UnitAdminController extends Controller
             'sources' => DB::table('policy_sources')->orderBy('code')->get(),
             'orgUnits' => OrgUnit::flatTree(),
             'roles' => config('pcg_units.roles'),
+            'readiness' => DB::table('functional_units')->orderBy('code')->pluck('code')->mapWithKeys(fn ($c) => [$c => UnitAccess::readiness($c)]),
         ]);
     }
 
