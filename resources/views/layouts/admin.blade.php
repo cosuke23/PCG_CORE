@@ -89,6 +89,14 @@
                     @include('layouts.partials.nav-link', $link('admin.deployments', 'ship', 'Deployments', 'admin.deployments*'))
                 @endif
 
+                @if ($can('units.access'))
+                    <div class="pcg-nav__section">Functional units</div>
+                    @include('layouts.partials.nav-link', $link('admin.units.index', 'building-user', 'HRPC · CMC · PMC · GAD · RBAS', 'admin.units.*'))
+                    @if ($can('units.manage'))
+                        @include('layouts.partials.nav-link', $link('admin.units-admin.index', 'sliders', 'Units, staff and policies', 'admin.units-admin.*'))
+                    @endif
+                @endif
+
                 @if ($can('reenlistment.view') && $orgWide)
                     <div class="pcg-nav__section">Re-enlistment</div>
                     @include('layouts.partials.nav-link', $link('admin.reenlistment.index', 'calendar-check', 'ETE watchlist', 'admin.reenlistment.*'))

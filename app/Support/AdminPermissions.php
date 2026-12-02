@@ -42,6 +42,10 @@ class AdminPermissions
         'leave.view'           => ['super_admin', 'hr_admin', 'auditor', 'adjutant'],
         'leave.approve'        => ['super_admin', 'hr_admin', 'adjutant'],
         'leave.credits'        => ['super_admin', 'hr_admin', 'adjutant'],
+        // Functional service units HRPC, CMC, PMC, GAD, RBAS (owner request 2026-12-01). What a person
+        // may do inside a unit is decided by their unit roles (App\Support\Units\UnitAccess), not here.
+        'units.access'         => ['super_admin', 'service_unit'],
+        'units.manage'         => ['super_admin'],   // unit settings, staff and roles, policy rules, source register
     ];
 
     public static function allows(?string $role, string $capability): bool
