@@ -351,11 +351,11 @@ class UnitController extends Controller
             'participants_female' => 'nullable|integer|min:0', 'participants_male' => 'nullable|integer|min:0', 'participants_other' => 'nullable|integer|min:0',
             'accomplishment' => 'nullable|string|max:2000',
         ]);
-        DB::table('unit_case_items')->insert(array_map(fn ($v) => $v ?? null, $d) + [
-            'budget' => $d['budget'] ?? 0, 'expenditure' => $d['expenditure'] ?? 0,
-            'participants_female' => $d['participants_female'] ?? 0, 'participants_male' => $d['participants_male'] ?? 0, 'participants_other' => $d['participants_other'] ?? 0,
-            'case_id' => $case->id, 'created_at' => now(), 'updated_at' => now(),
-        ]);
+        // amounts and counts left blank are stored as 0 (the columns are NOT NULL)
+        foreach (['budget', 'expenditure', 'participants_female', 'participants_male', 'participants_other'] as $n) {
+            $d[$n] = $d[$n] ?? 0;
+        }
+        DB::table('unit_case_items')->insert($d + ['case_id' => $case->id, 'created_at' => now(), 'updated_at' => now()]);
         UnitCases::event($case->id, 'item.added', 'Line added', null, null, $this->admin());
 
         return back()->with('success', 'Line added.');

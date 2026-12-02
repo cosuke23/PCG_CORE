@@ -20,24 +20,7 @@ async function submit(page, form) {
   await Promise.all([page.waitForNavigation(), form.locator('button[type=submit]').first().click()]);
 }
 
-// First sign-in of an account with an emailed temporary password: authenticator, recovery codes, own password.
-async function firstSignIn(browser, email, jsErrors) {
-  const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
-  const p = await ctx.newPage();
-  p.on('pageerror', e => jsErrors.push(e.message.split('\n')[0]));
-  await lib.autoConfirm(p);
-  await p.goto(BASE + '/admin/login');
-  await p.fill('#email', email); await p.fill('#password', lib.emailedPassword(email));
-  await Promise.all([p.waitForNavigation(), p.click('button[type=submit]')]);
-  await p.waitForTimeout(300);
-  const key = (await p.textContent('.pcg-code')).replace(/\s+/g, '');
-  await p.fill('#code', lib.totp(key));
-  await Promise.all([p.waitForNavigation(), p.click('button[type=submit]')]);
-  await Promise.all([p.waitForNavigation(), p.click('a:has-text("continue")')]);
-  await p.fill('#password', 'FlowUnitPass2026'); await p.fill('#password_confirmation', 'FlowUnitPass2026');
-  await Promise.all([p.waitForNavigation(), p.click('button:has-text("Save and continue")')]);
-  return p;
-}
+const firstSignIn = (browser, email, jsErrors) => lib.firstAdminSignIn(browser, BASE, email, jsErrors);
 
 // Open every step on the case page and take one.
 async function step(page, key, fields = {}) {

@@ -89,4 +89,24 @@ async function passUnitCode(page, email) {
   await Promise.all([page.waitForNavigation(), page.click('button[type=submit]')]);
 }
 
-module.exports = { totp, adminLogin, autoConfirm, emailedPassword, emailedUnitCode, passUnitCode, ADMIN_PASSWORD, ADMIN_TOTP_SECRET };
+// First sign-in of an admin account created with an emailed temporary password (dev, MAIL_MAILER=log):
+// authenticator enrolment, recovery codes, then the account's own password. Returns the signed-in page.
+async function firstAdminSignIn(browser, base, email, jsErrors = [], ownPassword = 'FlowUnitPass2026') {
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+  const p = await ctx.newPage();
+  p.on('pageerror', e => jsErrors.push(e.message.split('\n')[0]));
+  await autoConfirm(p);
+  await p.goto(base + '/admin/login');
+  await p.fill('#email', email); await p.fill('#password', emailedPassword(email));
+  await Promise.all([p.waitForNavigation(), p.click('button[type=submit]')]);
+  await p.waitForTimeout(300);
+  const key = (await p.textContent('.pcg-code')).replace(/\s+/g, '');
+  await p.fill('#code', totp(key));
+  await Promise.all([p.waitForNavigation(), p.click('button[type=submit]')]);
+  await Promise.all([p.waitForNavigation(), p.click('a:has-text("continue")')]);
+  await p.fill('#password', ownPassword); await p.fill('#password_confirmation', ownPassword);
+  await Promise.all([p.waitForNavigation(), p.click('button:has-text("Save and continue")')]);
+  return p;
+}
+
+module.exports = { firstAdminSignIn, totp, adminLogin, autoConfirm, emailedPassword, emailedUnitCode, passUnitCode, ADMIN_PASSWORD, ADMIN_TOTP_SECRET };
