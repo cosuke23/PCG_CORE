@@ -149,8 +149,19 @@ WALKTHROUGH_GAP_MS=500 WALKTHROUGH_SLOWMO=45 node tools/walkthrough/film.js non_
 ```
 
 ```bash
-KOKORO_PYTHON=python3 node tools/walkthrough/build_video.js film-non_officer
+WALKTHROUGH_ACTION_SPEED=2.5 KOKORO_PYTHON=python3 node tools/walkthrough/build_video.js film-non_officer
 ```
+
+`WALKTHROUGH_ACTION_SPEED` plays the typing and page loads between narrated steps faster (2.5 = two and
+a half times); every narrated hold stays at normal speed. 2.5 brings each film to about 6 minutes.
+
+`film-checker.js` does the same for the checkers (ROLE `unit` = own-unit checker of MEPLEF, `m1` = M1
+checker): the super admin creates the account (and grants M1 access), the first sign-in with the
+emailed temporary password, the emailed code and the checker's own password, then document review
+(a return refused without a comment, a return, an approval), 201 file review, leave approval, leave
+credits (RNR days), and readiness with the duty roster and recall (unit) or the unit filter and leave
+summary (M1). Same commands with `film-checker.js unit film-unit` / `film-checker.js m1 film-m1`.
+Shared helpers (recording, pointer, captions, targets) are in `film_lib.js`.
 
 The result is `MEPCOM_HRMIS_Walkthrough_Non-officer.mp4` (or `_Officer.mp4`) with a chapters file;
 `build_video.js` takes the film's titles and file names from `video/film.json`. Re-seed before each role.

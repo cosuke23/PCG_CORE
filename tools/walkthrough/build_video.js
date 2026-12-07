@@ -29,6 +29,7 @@ const VOICE = fs.existsSync(path.join(VOICE_DIR, 'durations.json')) ? JSON.parse
 const voiceFile = key => VOICE && VOICE[key] ? path.join(VOICE_DIR, VOICE[key].file) : null;
 const voiceSeconds = key => VOICE && VOICE[key] ? VOICE[key].seconds : 0;
 const SPOKEN = [];   // { file, at } on the final film's clock
+const ACTION_SPEED = Math.max(1, Number(process.env.WALKTHROUGH_ACTION_SPEED || 1));
 const ENC = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-an'];
 
 const ff = args => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: 'inherit' });
@@ -106,15 +107,29 @@ for (const it of items) {
     add(file, label);
   } else {
     const pg = pages[it.page];
-    const from = Math.max(0, (it.from - pg.start) / 1000), to = (it.to - pg.start) / 1000;
-    if (to - from < 0.3) continue;
-    ff(['-ss', from.toFixed(3), '-to', to.toFixed(3), '-i', pg.path,
-      '-vf', `fps=${FPS},scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=${BG},setsar=1`, ...ENC, file]);
-    // each step's line starts as its caption appears (the hold lies inside this clip)
-    for (const m of marks) {
-      if (m.page === it.page && m.hold != null && m.hold >= it.from && m.hold < it.to) speak(m.id, clock + (m.hold - it.from) / 1000 + 0.25);
+    // WALKTHROUGH_ACTION_SPEED > 1: the footage between captions (typing, page loads) plays faster;
+    // each caption's hold, where its line is spoken, stays at normal speed
+    const segs = [];
+    let cur = it.from;
+    const inside = marks.filter(m => m.page === it.page && m.hold != null && m.hold < it.to && m.t > it.from).sort((x, y) => x.hold - y.hold);
+    for (const m of inside) {
+      const h = Math.max(m.hold, cur), e = Math.min(m.t, it.to);
+      if (h > cur) segs.push({ a: cur, b: h, fast: true });
+      if (e > h) segs.push({ a: h, b: e, fast: false, mark: m.hold >= it.from ? m : null });
+      cur = Math.max(cur, e);
     }
-    add(file, null);
+    if (it.to > cur) segs.push({ a: cur, b: it.to, fast: true });
+    for (const sg of segs) {
+      const from = Math.max(0, (sg.a - pg.start) / 1000), to = (sg.b - pg.start) / 1000;
+      if (to - from < 0.3) continue;
+      const fast = sg.fast && ACTION_SPEED > 1;
+      const part = path.join(WORK, `p${String(n++).padStart(3, '0')}.mp4`);
+      ff(['-ss', from.toFixed(3), '-to', to.toFixed(3), '-i', pg.path,
+        '-vf', `${fast ? `setpts=PTS/${ACTION_SPEED},` : ''}fps=${FPS},scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=${BG},setsar=1`, ...ENC, part]);
+      // each step's line starts as its caption appears
+      if (sg.mark) speak(sg.mark.id, clock + 0.25);
+      add(part, null);
+    }
   }
 }
 
