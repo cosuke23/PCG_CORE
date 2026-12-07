@@ -57,6 +57,7 @@
                     @include('layouts.partials.nav-link', $link('admin.trends', 'chart-line', 'Trends', 'admin.trends'))
                     @include('layouts.partials.nav-link', $link('admin.personnel.index', 'id-card', 'Personnel', 'admin.personnel.*'))
                     @include('layouts.partials.nav-link', $link('admin.promotions', 'ranking-star', 'Promotions', 'admin.promotions*'))
+                    @include('layouts.partials.nav-link', $link('admin.separations.index', 'person-walking-arrow-right', 'Retirement and separation', 'admin.separations.*'))
                     @include('layouts.partials.nav-link', $link('admin.expiring', 'certificate', 'Expiring certificates', 'admin.expiring'))
                     @include('layouts.partials.nav-link', $link('admin.certificates', 'file-signature', 'Service certificates', 'admin.certificates*'))
                     @include('layouts.partials.nav-link', $link('admin.unit-check', 'code-compare', 'Unit check', 'admin.unit-check*'))

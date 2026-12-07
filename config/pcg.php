@@ -56,6 +56,14 @@ return [
         'ranks' => json_decode((string) env('PCG_PROMOTION_RANKS', '{}'), true) ?: [],
     ],
 
+    // Retirement and separation records (App\Support\Separations, owner request 2026-12-07).
+    // compulsory_age: set it from the PCG directive to list upcoming compulsory retirements;
+    // empty = no list (the system never assumes an age).
+    'retirement' => [
+        'compulsory_age' => env('PCG_RETIREMENT_AGE') ? (int) env('PCG_RETIREMENT_AGE') : null,
+        'months_ahead' => (int) env('PCG_RETIREMENT_MONTHS_AHEAD', 12),
+    ],
+
     // Deployments / sea duty (App\Support\Deployments): RNR days suggested per 30 days
     // deployed when a deployment ends (0 = no suggestion; the checker types the days).
     'deployment' => [

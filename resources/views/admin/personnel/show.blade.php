@@ -40,7 +40,7 @@
                             <div><dt>Date of birth</dt><dd>{{ $person->date_of_birth?->format('d M Y') ?? 'Not recorded' }}</dd></div>
                             <div><dt>Entered service</dt><dd>{{ $person->date_entered_service?->format('d M Y') ?? 'Not recorded' }}</dd></div>
                             <div><dt>Contact</dt><dd>{{ collect([$person->email, $person->contact_number])->filter()->implode(' · ') ?: 'Not recorded' }}</dd></div>
-                            <div><dt>Status</dt><dd>{{ \App\Models\Personnel::STATUSES[$person->service_status] ?? $person->service_status }}</dd></div>
+                            <div><dt>Status</dt><dd>{{ \App\Models\Personnel::statusLabel($person->service_status) }}</dd></div>
                             <div><dt>Personnel login</dt><dd>{{ $person->user ? $person->user->email . ' (' . $person->user->status . ')' : 'None linked' }}</dd></div>
                             <div><dt>Record source</dt><dd>{{ ['legacy_users' => 'Copied from self-registration', 'registration' => 'Approved HR registration', 'manual' => 'Created by HR'][$person->source] ?? $person->source }}</dd></div>
                         </dl>
@@ -188,6 +188,51 @@
             </div>
 
             <div class="pcg-stack">
+                @if ($separation ?? null)
+                    <section class="pcg-card" aria-labelledby="sep-heading">
+                        <div class="pcg-card__header"><h3 id="sep-heading">{{ \App\Support\Separations::TYPES[$separation->type] ?? $separation->type }}</h3><span class="pcg-badge">{{ \App\Models\Personnel::statusLabel($person->service_status) }}</span></div>
+                        <div class="pcg-card__body">
+                            <p>Effective {{ \Illuminate\Support\Carbon::parse($separation->effective_date)->format('d M Y') }} · {{ $separation->order_reference }}</p>
+                            @if ($separation->remarks)<p class="pcg-table__muted">{{ $separation->remarks }}</p>@endif
+                            @if ($canEdit)
+                                <details class="pcg-disclosure" @if ($errors->has('reverse_reason')) open @endif>
+                                    <summary class="pcg-btn pcg-btn--ghost pcg-btn--block">Reverse (recorded by mistake)</summary>
+                                    <form method="POST" action="{{ route('admin.separations.reverse', $separation->id) }}">
+                                        @csrf
+                                        <div class="pcg-field"><label class="pcg-label" for="reverse_reason">Why it was a mistake</label>
+                                            <input class="pcg-input" id="reverse_reason" name="reverse_reason" maxlength="500" required></div>
+                                        <button type="submit" class="pcg-btn pcg-btn--secondary pcg-btn--block" data-pcg-confirm="Reverse this record? The person becomes active again; their ended assignment stays in the history." data-pcg-confirm-ok="Reverse">Reverse record</button>
+                                    </form>
+                                </details>
+                            @endif
+                        </div>
+                    </section>
+                @elseif ($canEdit && $person->service_status === 'active' && \App\Support\Separations::ready())
+                    <section class="pcg-card" aria-labelledby="sepnew-heading">
+                        <div class="pcg-card__header"><h3 id="sepnew-heading">Retirement or separation</h3></div>
+                        <div class="pcg-card__body">
+                            <details class="pcg-disclosure" @if ($errors->hasAny(['type', 'effective_date', 'order_reference'])) open @endif>
+                                <summary class="pcg-btn pcg-btn--secondary pcg-btn--block">Record a separation</summary>
+                                <form method="POST" action="{{ route('admin.personnel.separation.store', $person->id) }}">
+                                    @csrf
+                                    <div class="pcg-field"><label class="pcg-label" for="sep_type">Type</label>
+                                        <select class="pcg-input" id="sep_type" name="type" required>
+                                            <option value="">Choose</option>
+                                            @foreach (\App\Support\Separations::TYPES as $k => $label)<option value="{{ $k }}" @selected(old('type') === $k)>{{ $label }}</option>@endforeach
+                                        </select></div>
+                                    <div class="pcg-field"><label class="pcg-label" for="sep_date">Effective date</label>
+                                        <input class="pcg-input" type="date" id="sep_date" name="effective_date" value="{{ old('effective_date') }}" max="{{ now('Asia/Manila')->toDateString() }}" required></div>
+                                    <div class="pcg-field"><label class="pcg-label" for="sep_ref">Order reference</label>
+                                        <input class="pcg-input" id="sep_ref" name="order_reference" value="{{ old('order_reference') }}" maxlength="255" required></div>
+                                    <div class="pcg-field"><label class="pcg-label" for="sep_rem">Remarks</label>
+                                        <input class="pcg-input" id="sep_rem" name="remarks" value="{{ old('remarks') }}" maxlength="2000"></div>
+                                    <p class="pcg-help">Ends the current assignment and any position on the effective date. The member's sign-in account is not changed.</p>
+                                    <button type="submit" class="pcg-btn pcg-btn--secondary pcg-btn--block" data-pcg-confirm="Record this separation? The current assignment and any position end on the effective date." data-pcg-confirm-ok="Record">Record separation</button>
+                                </form>
+                            </details>
+                        </div>
+                    </section>
+                @endif
                 @if ($canEdit)
                     <section class="pcg-card" aria-labelledby="assign-heading">
                         <div class="pcg-card__header"><h3 id="assign-heading">{{ $current ? 'Transfer / reassign' : 'Assign' }}</h3></div>

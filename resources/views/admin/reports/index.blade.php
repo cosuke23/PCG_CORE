@@ -61,6 +61,9 @@
 
         @if ($type)
             <section class="pcg-card pcg-mt">
+                @if ($type === 'training_gaps')
+                    <p class="pcg-card__body pcg-table__muted">Courses required for each next rank come only from <code>PCG_PROMOTION_RANKS</code>, set from the PCG directive{{ collect(config('pcg.promotion.ranks'))->pluck('courses')->flatten()->filter()->isEmpty() ? '. None are set yet, so no gaps can be shown.' : '.' }} Courses taken are matched in the training records and the SOI schooling.</p>
+                @endif
                 @if ($total === 0)
                     <p class="pcg-empty">No records for this report and these filters.</p>
                 @else

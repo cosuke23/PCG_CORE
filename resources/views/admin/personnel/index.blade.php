@@ -55,7 +55,7 @@
                         <label class="pcg-label" for="status">Status</label>
                         <select class="pcg-input" id="status" name="status">
                             <option value="">All</option>
-                            @foreach (\App\Models\Personnel::STATUSES as $key => $label)
+                            @foreach (\App\Models\Personnel::STATUSES + \App\Models\Personnel::SEPARATION_STATUSES as $key => $label)
                                 <option value="{{ $key }}" @selected(($filters['status'] ?? '') === $key)>{{ $label }}</option>
                             @endforeach
                         </select>
@@ -105,7 +105,7 @@
                                             <span class="pcg-badge pcg-badge--warning">Unassigned</span>
                                         @endif
                                     </td>
-                                    <td><span class="pcg-badge {{ $p->service_status === 'active' ? 'pcg-badge--success' : '' }}">{{ \App\Models\Personnel::STATUSES[$p->service_status] ?? $p->service_status }}</span></td>
+                                    <td><span class="pcg-badge {{ $p->service_status === 'active' ? 'pcg-badge--success' : '' }}">{{ \App\Models\Personnel::statusLabel($p->service_status) }}</span></td>
                                 </tr>
                             @endforeach
                         </tbody>

@@ -307,6 +307,11 @@ Route::middleware(['admin.session', 'admin.audit'])->group(function () {
     Route::get('/admin/organization', [\App\Http\Controllers\OrganizationController::class, 'index'])
         ->middleware('admin.can:org.view')->name('admin.organization.index');
 
+    Route::get('/admin/separations', [\App\Http\Controllers\SeparationController::class, 'index'])
+        ->middleware('admin.can:personnel.view')->name('admin.separations.index');
+    Route::post('/admin/separations/{separation}/reverse', [\App\Http\Controllers\SeparationController::class, 'reverse'])
+        ->whereNumber('separation')->middleware('admin.can:personnel.edit')->name('admin.separations.reverse');
+
     // positions, holders and the manpower complement (TOR V5 1.3 / 1.7, owner request 2026-12-07)
     Route::prefix('admin/positions')->name('admin.positions.')
         ->controller(\App\Http\Controllers\PositionController::class)->group(function () {
@@ -332,6 +337,8 @@ Route::middleware(['admin.session', 'admin.audit'])->group(function () {
                 Route::post('/{personnel}/assignments', 'assign')->whereNumber('personnel')->name('assign');
                 Route::post('/{personnel}/promotions', 'promote')->whereNumber('personnel')->name('promote');
                 Route::post('/{personnel}/trainings', 'addTraining')->whereNumber('personnel')->name('trainings.store');
+                // retirement and separation records (TOR V5 1.2, owner request 2026-12-07)
+                Route::post('/{personnel}/separation', [\App\Http\Controllers\SeparationController::class, 'store'])->whereNumber('personnel')->name('separation.store');
             });
             Route::post('/{personnel}/documents', [\App\Http\Controllers\PersonnelDocumentController::class, 'store'])
                 ->middleware('admin.can:documents.upload')->whereNumber('personnel')->name('documents.store');
