@@ -121,6 +121,53 @@ Shorter film (about 16 minutes, owner request 2026-11-29): `VOICE_SHORT=1` for `
 keeps its first and last sentence), `KOKORO_SPEED=1.1` for `kokoro_say.py`, and `WALKTHROUGH_SLOWMO=45
 WALKTHROUGH_GAP_MS=600` for the capture. MEPCOM is spoken as M-E-P-C-O-M.
 
+### Per-role films (about 6 minutes each, owner request 2026-12-07)
+
+`film.js` records one member's journey from registration, with its own Kokoro narration (one line per
+step in the script itself): find the registration page, register (the four steps, selfie, privacy
+notice), the HR administrator approves, first sign-in, the six SOI steps and submission, required
+documents and 201 files, the unit checker's decision (the M1 checker approves off camera, so the member
+gets the notification), filing a leave, training tracks, the Android app and sign-in security. ROLE is
+`non_officer` or `officer` (rank list, ETE and re-enlistment wording). The dev copy has no published APK,
+so the run puts a placeholder file in the git-ignored `storage/app/private/mobile/` (dev only) to show the
+download card.
+
+```bash
+node tools/walkthrough/film.js non_officer film-non_officer --lines
+```
+
+```bash
+KOKORO_SPEED=1.1 KOKORO_DIR=<model folder> python3 tools/walkthrough/kokoro_say.py film-non_officer/video/voice/lines.json
+```
+
+```bash
+bash tools/walkthrough/reseed.sh
+```
+
+```bash
+WALKTHROUGH_GAP_MS=500 WALKTHROUGH_SLOWMO=45 node tools/walkthrough/film.js non_officer film-non_officer
+```
+
+```bash
+WALKTHROUGH_ACTION_SPEED=2.5 KOKORO_PYTHON=python3 node tools/walkthrough/build_video.js film-non_officer
+```
+
+`WALKTHROUGH_ACTION_SPEED` plays the typing and page loads between narrated steps faster (2.5 = two and
+a half times); every narrated hold stays at normal speed. 2.5 brings each film to about 6 minutes.
+
+`film-checker.js` does the same for the checkers (ROLE `unit` = own-unit checker of MEPLEF, `m1` = M1
+checker): the super admin creates the account (and grants M1 access), the first sign-in with the
+emailed temporary password, the emailed code and the checker's own password, then document review
+(a return refused without a comment, a return, an approval), 201 file review, leave approval, leave
+credits (RNR days), and readiness with the duty roster and recall (unit) or the unit filter and leave
+summary (M1). Same commands with `film-checker.js unit film-unit` / `film-checker.js m1 film-m1`. Build these with
+`WALKTHROUGH_ACTION_SPEED=1` (their steps are shorter; 1 gives about 5:45, 2.5 about 4:35).
+Shared helpers (recording, pointer, captions, targets) are in `film_lib.js`.
+
+The result is `MEPCOM_HRMIS_Walkthrough_Non-officer.mp4` (or `_Officer.mp4`) with a chapters file;
+`build_video.js` takes the film's titles and file names from `video/film.json`. Re-seed before each role.
+Pronunciations (S O I, two-oh-one, M E P C O M …) live in `say.js`, shared with `voice_lines.js`.
+
 The last command writes `render/deck.pdf` (copy it to `PCG_HRMIS_End_to_End_Walkthrough.pdf`)
 and `render/grid-NN.jpg` contact sheets for a visual check. `walkthrough-out/` is
 ignored by git: never commit screenshots.

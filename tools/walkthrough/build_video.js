@@ -15,6 +15,8 @@ const { execFileSync } = require('child_process');
 const OUT = path.resolve(process.argv[2] || 'walkthrough-out');
 const DIR = path.join(OUT, 'video');
 const T = JSON.parse(fs.readFileSync(path.join(DIR, 'timeline.json'), 'utf8'));
+// per-role films (film.js) bring their own titles and file names in video/film.json
+const FILM = fs.existsSync(path.join(DIR, 'film.json')) ? JSON.parse(fs.readFileSync(path.join(DIR, 'film.json'), 'utf8')) : null;
 const WORK = path.join(DIR, 'parts');
 fs.rmSync(WORK, { recursive: true, force: true });
 fs.mkdirSync(WORK, { recursive: true });
@@ -27,6 +29,7 @@ const VOICE = fs.existsSync(path.join(VOICE_DIR, 'durations.json')) ? JSON.parse
 const voiceFile = key => VOICE && VOICE[key] ? path.join(VOICE_DIR, VOICE[key].file) : null;
 const voiceSeconds = key => VOICE && VOICE[key] ? VOICE[key].seconds : 0;
 const SPOKEN = [];   // { file, at } on the final film's clock
+const ACTION_SPEED = Math.max(1, Number(process.env.WALKTHROUGH_ACTION_SPEED || 1));
 const ENC = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-an'];
 
 const ff = args => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: 'inherit' });
@@ -90,7 +93,8 @@ const cardSeconds = (key, min) => Math.max(min, voiceSeconds(key) + 1.3);
 const add = (file, label) => { const d = duration(file); if (label) chapters.push({ start: clock, title: label }); files.push(file); clock += d; };
 
 const open = path.join(WORK, `p${String(n++).padStart(3, '0')}.mp4`);
-card(open, 'PCG HRMIS end-to-end walkthrough', 'From the landing page and registration to review, approval and re-enlistment', 'MEPCOM HRMIS · development copy with sample data', cardSeconds('intro', 4.5));
+card(open, FILM ? FILM.title : 'PCG HRMIS end-to-end walkthrough', FILM ? FILM.subtitle : 'From the landing page and registration to review, approval and re-enlistment',
+  FILM ? FILM.note : 'MEPCOM HRMIS · development copy with sample data', cardSeconds('intro', 4.5));
 speak('intro', clock + 0.5);
 add(open, 'Introduction');
 
@@ -103,20 +107,34 @@ for (const it of items) {
     add(file, label);
   } else {
     const pg = pages[it.page];
-    const from = Math.max(0, (it.from - pg.start) / 1000), to = (it.to - pg.start) / 1000;
-    if (to - from < 0.3) continue;
-    ff(['-ss', from.toFixed(3), '-to', to.toFixed(3), '-i', pg.path,
-      '-vf', `fps=${FPS},scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=${BG},setsar=1`, ...ENC, file]);
-    // each step's line starts as its caption appears (the hold lies inside this clip)
-    for (const m of marks) {
-      if (m.page === it.page && m.hold != null && m.hold >= it.from && m.hold < it.to) speak(m.id, clock + (m.hold - it.from) / 1000 + 0.25);
+    // WALKTHROUGH_ACTION_SPEED > 1: the footage between captions (typing, page loads) plays faster;
+    // each caption's hold, where its line is spoken, stays at normal speed
+    const segs = [];
+    let cur = it.from;
+    const inside = marks.filter(m => m.page === it.page && m.hold != null && m.hold < it.to && m.t > it.from).sort((x, y) => x.hold - y.hold);
+    for (const m of inside) {
+      const h = Math.max(m.hold, cur), e = Math.min(m.t, it.to);
+      if (h > cur) segs.push({ a: cur, b: h, fast: true });
+      if (e > h) segs.push({ a: h, b: e, fast: false, mark: m.hold >= it.from ? m : null });
+      cur = Math.max(cur, e);
     }
-    add(file, null);
+    if (it.to > cur) segs.push({ a: cur, b: it.to, fast: true });
+    for (const sg of segs) {
+      const from = Math.max(0, (sg.a - pg.start) / 1000), to = (sg.b - pg.start) / 1000;
+      if (to - from < 0.3) continue;
+      const fast = sg.fast && ACTION_SPEED > 1;
+      const part = path.join(WORK, `p${String(n++).padStart(3, '0')}.mp4`);
+      ff(['-ss', from.toFixed(3), '-to', to.toFixed(3), '-i', pg.path,
+        '-vf', `${fast ? `setpts=PTS/${ACTION_SPEED},` : ''}fps=${FPS},scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=${BG},setsar=1`, ...ENC, part]);
+      // each step's line starts as its caption appears
+      if (sg.mark) speak(sg.mark.id, clock + 0.25);
+      add(part, null);
+    }
   }
 }
 
 const close = path.join(WORK, `p${String(n++).padStart(3, '0')}.mp4`);
-card(close, 'End of the walkthrough', 'Every step above was performed live in the HRMIS, nothing was staged', 'MEPCOM HRMIS', cardSeconds('outro', 4));
+card(close, FILM ? FILM.outroTitle : 'End of the walkthrough', FILM ? FILM.outroSub : 'Every step above was performed live in the HRMIS, nothing was staged', 'MEPCOM HRMIS', cardSeconds('outro', 4));
 speak('outro', clock + 0.5);
 add(close, 'End');
 
@@ -124,11 +142,11 @@ add(close, 'End');
 const list = path.join(WORK, 'list.txt');
 fs.writeFileSync(list, files.map(f => `file '${f}'`).join('\n'));
 const meta = path.join(WORK, 'chapters.ffmeta');
-fs.writeFileSync(meta, ';FFMETADATA1\ntitle=PCG HRMIS end-to-end walkthrough\n' + chapters.map((c, i) => {
+fs.writeFileSync(meta, ';FFMETADATA1\ntitle=' + (FILM ? FILM.title : 'PCG HRMIS end-to-end walkthrough').replace(/[=;#\\\n]/g, ' ') + '\n' + chapters.map((c, i) => {
   const end = i + 1 < chapters.length ? chapters[i + 1].start : clock;
   return `[CHAPTER]\nTIMEBASE=1/1000\nSTART=${Math.round(c.start * 1000)}\nEND=${Math.round(end * 1000)}\ntitle=${c.title.replace(/[=;#\\\n]/g, ' ')}`;
 }).join('\n') + '\n');
-const final = path.join(OUT, 'PCG_HRMIS_End_to_End_Walkthrough.mp4');
+const final = path.join(OUT, FILM ? FILM.file : 'PCG_HRMIS_End_to_End_Walkthrough.mp4');
 const silent = VOICE ? path.join(WORK, 'silent.mp4') : final;
 ff(['-f', 'concat', '-safe', '0', '-i', list, '-i', meta, '-map_metadata', '1', '-map_chapters', '1', '-c', 'copy', '-movflags', '+faststart', silent]);
 if (VOICE) {
@@ -142,5 +160,5 @@ if (VOICE) {
 
 const mmss = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const txt = chapters.map(c => `${mmss(c.start)}  ${c.title}`).join('\n') + `\n\nLength ${mmss(clock)}\n`;
-fs.writeFileSync(path.join(OUT, 'PCG_HRMIS_Walkthrough_chapters.txt'), txt);
+fs.writeFileSync(path.join(OUT, FILM ? FILM.chapters : 'PCG_HRMIS_Walkthrough_chapters.txt'), txt);
 console.log(final + '\n' + txt);
