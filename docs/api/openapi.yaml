@@ -116,6 +116,55 @@ paths:
                       fill_percent: { type: integer, nullable: true }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /attendance/punches:
+    post:
+      summary: Send NUP attendance punches from a time clock
+      description: >-
+        Scope: attendance.write. The token must be the API client set on the time clock at
+        /admin/attendance/setup. "user" is the user number on the time clock (or send
+        "serial_number"); "time" is Philippine time as the clock shows it (YYYY-MM-DD HH:MM:SS)
+        or ISO 8601 with an offset. Up to 500 punches a call. Idempotent: a punch already on
+        record is counted as a duplicate and kept once, so a clock can resend after a failure.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device, punches]
+              properties:
+                device: { type: string, example: MEPCOM-HQ-1 }
+                punches:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [time]
+                    properties:
+                      user: { type: string, example: "17" }
+                      serial_number: { type: string }
+                      time: { type: string, example: "2026-12-08 07:58:12" }
+                      direction: { type: string, nullable: true, description: "in / out, or the time clock state (0 = in, 1 = out)" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accepted: { type: integer }
+                  duplicates: { type: integer }
+                  rejected:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        index: { type: integer }
+                        error: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { description: "Unknown or inactive time clock, not set to this client, or every punch rejected" }
 components:
   securitySchemes:
     bearer:

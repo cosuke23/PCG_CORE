@@ -320,6 +320,30 @@ Route::middleware(['admin.session', 'admin.audit'])->group(function () {
             Route::post('/{client}/revoke', 'revoke')->whereNumber('client')->name('revoke');
         });
 
+    // NUP attendance (TOR V5 1.6, owner request 2026-12-08, docs/NUP_ATTENDANCE.md)
+    Route::prefix('admin/attendance')->name('admin.attendance.')
+        ->controller(\App\Http\Controllers\AttendanceController::class)->group(function () {
+            Route::middleware('admin.can:attendance.view')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/report', 'report')->name('report');
+                Route::get('/report/export', 'export')->name('export');
+                Route::get('/person/{personnel}', 'person')->whereNumber('personnel')->name('person');
+                Route::get('/person/{personnel}/dtr', 'dtr')->whereNumber('personnel')->name('dtr');
+            });
+            Route::middleware('admin.can:attendance.manage')->group(function () {
+                Route::get('/setup', 'setup')->name('setup');
+                Route::post('/enrollments', 'enroll')->name('enroll');
+                Route::post('/enrollments/{enrollment}/end', 'unenroll')->whereNumber('enrollment')->name('unenroll');
+                Route::post('/devices', 'storeDevice')->name('devices.store');
+                Route::post('/devices/{device}', 'updateDevice')->whereNumber('device')->name('devices.update');
+                Route::get('/import', 'importForm')->name('import');
+                Route::post('/import', 'importPreview')->name('import.preview');
+                Route::post('/import/confirm', 'importConfirm')->name('import.confirm');
+                Route::post('/person/{personnel}/punch', 'punch')->whereNumber('personnel')->name('punch');
+                Route::post('/punches/{punch}/void', 'void')->whereNumber('punch')->name('void');
+            });
+        });
+
     // positions, holders and the manpower complement (TOR V5 1.3 / 1.7, owner request 2026-12-07)
     Route::prefix('admin/positions')->name('admin.positions.')
         ->controller(\App\Http\Controllers\PositionController::class)->group(function () {

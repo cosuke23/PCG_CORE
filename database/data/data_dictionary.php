@@ -22,7 +22,7 @@ return [
             'reinlist_cg_awards_decorations', 'reinlist_disciplinary_actions', 'reinlist_awards', 'reinlist_civilian_awards', 'reinlist_cg_appreciations', 'reinlist_cg_certificates', 'reinlist_cg_letters', 'reinlist_cg_plaques', 'reinlist_military_letters', 'reinlist_other_appreciations', 'reinlist_other_letters', 'reinlist_other_plaques',
             'personnel_data', 'personnel_201_files', 'rejected_documents',
             'member_devices', 'member_notifications'],
-        'Leave, readiness and operations' => ['leave_requests', 'leave_credit_entries', 'duty_assignments', 'recalls', 'recall_responses'],
+        'Leave, readiness and operations' => ['leave_requests', 'leave_credit_entries', 'attendance_enrollments', 'attendance_punches', 'attendance_devices', 'duty_assignments', 'recalls', 'recall_responses'],
         'Functional units' => ['functional_units', 'functional_unit_members', 'unit_cases', 'unit_case_events', 'unit_case_items', 'unit_case_attachments',
             'unit_case_beneficiaries', 'unit_handoffs', 'unit_notifications', 'policy_sources', 'policy_rules', 'recruitment_cycles', 'hrpc_applicants'],
         'Accounts, checkers and audit' => ['admin_users', 'admin_audit_logs', 'unit_users', 'api_clients', 'contact_messages', 'profiles', 'applicants'],
@@ -70,6 +70,11 @@ return [
         ['registration_events', 'registration_id', 'personnel_registrations', 'id'],
         ['admin_audit_logs', 'admin_email', 'admin_users', 'email'],
         ['api_clients', 'created_by', 'admin_users', 'id'],
+        ['attendance_enrollments', 'personnel_id', 'personnel', 'id'],
+        ['attendance_punches', 'personnel_id', 'personnel', 'id'],
+        ['attendance_punches', 'device_id', 'attendance_devices', 'id'],
+        ['attendance_devices', 'org_unit_id', 'org_units', 'id'],
+        ['attendance_devices', 'api_client_id', 'api_clients', 'id'],
     ],
 
     'tables' => [
@@ -173,6 +178,16 @@ return [
             'role' => 'See App\\Support\\AdminPermissions.', 'org_unit_id' => 'Records limited to this unit and below; null = all.']],
         'admin_audit_logs' => ['Audit log of admin, unit checker, member and system actions; ids and codes only.', ['admin_email' => 'Actor: admin email, "unit: <email>", "member: <email>" or system.']],
         'unit_users' => ['Unit checker and M1 checker accounts.', ['role' => 'checker or m1_checker (all units).']],
+        'attendance_enrollments' => ['Non-Uniformed Personnel tracked for attendance (docs/NUP_ATTENDANCE.md); absences count from created_at.', [
+            'device_user_id' => 'User number on the office time clocks (unique); cleared when tracking stops.',
+            'work_start' => 'Own start time HH:MM; null = office hours in config pcg.attendance.', 'work_end' => 'Own end time HH:MM; null = office hours.']],
+        'attendance_punches' => ['Time-in/out punches from time clocks (file import, API) or added by HR with a reason. Append-only: voided with a reason, never edited or deleted.', [
+            'punched_at' => 'Philippine (Asia/Manila) time as the time clock shows it.', 'direction' => 'in, out, or null when the clock did not say.',
+            'source' => 'import, api or manual.', 'fingerprint' => 'SHA-256 of person and second: the same punch is kept once.',
+            'note' => 'Reason for a manual punch.', 'void_reason' => 'Why the punch was voided.']],
+        'attendance_devices' => ['Registered office time clocks.', [
+            'code' => 'What the clock or file is called, e.g. MEPCOM-HQ-1.', 'api_client_id' => 'The only API client allowed to send punches for it.',
+            'last_seen_at' => 'When punches last arrived from it.']],
         'api_clients' => ['Tokens for other PCG systems to read the API (docs/API.md); only the SHA-256 of each token is stored. Revoked, never deleted.', [
             'token_hash' => 'SHA-256 of the token (the token is shown once).', 'token_prefix' => 'First characters, to recognise a token.',
             'scopes' => 'JSON list of read scopes (App\\Support\\ApiClients::SCOPES).', 'org_unit_id' => 'Limited to this unit and below; null = all units.',

@@ -22,6 +22,7 @@ contact are in `config('pcg.privacy')` (`PCG_PRIVACY_NOTICE_VERSION`,
 | Required documents and clearances, 201 files | `personnel_data`, `personnel_201_files`, upload root (encrypted) | document review, records | mandate |
 | Residence location (map pin) | `personnel_data.latitude/longitude` | emergency and recall planning | consent at registration |
 | Leave and credits | `leave_requests`, `leave_credit_entries` | leave administration, readiness | mandate |
+| NUP attendance: time clock user number and time-in/out punches (no fingerprints or face images: the time clocks keep their own templates) | `attendance_enrollments`, `attendance_punches`, `attendance_devices` | attendance monitoring and reports, daily time record | mandate (civil service attendance rules) |
 | Training (MEPTDI LMS, OSAERT) | `training_*`, `course_*` | training records, certificates | mandate |
 | Activity records: sign-ins, downloads, changes, IP address | `admin_audit_logs`, `storage/logs/audit-*.log` | security, accountability | legitimate interest / mandate |
 | Contact form messages | `contact_messages` | answer questions | consent (sending the message) |
@@ -58,7 +59,7 @@ types such as maternity or VAWC leave). Sensitive leave types are shown only as
 
 | Records | Kept for | How it is enforced |
 |---|---|---|
-| Personnel record, SOI, 201 file, approved leave, training | while in the service, then as required by government records rules (NAP schedules) | manual, on the DPO's decision |
+| Personnel record, SOI, 201 file, approved leave, training, NUP attendance | while in the service, then as required by government records rules (NAP schedules) | manual, on the DPO's decision |
 | Registrations never approved | 180 days (`PCG_RETAIN_PENDING_DAYS`) | `pcg:retention-report` counts them; `pcg:purge-accounts` removes (dry run first, after a backup) |
 | Activity records | 400 days (`LOG_AUDIT_DAYS`) | daily log files remove themselves; database rows counted by the report |
 | Contact messages | 365 days (`PCG_RETAIN_CONTACT_DAYS`) | counted by the report |
