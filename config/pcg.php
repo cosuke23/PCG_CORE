@@ -180,6 +180,31 @@ return [
         'max_age_days' => (int) env('PCG_ATTENDANCE_MAX_AGE_DAYS', 400),
     ],
 
+    // AI analytics and the HR assistant (TOR V5 1.9 / 1.10, docs/AI_ANALYTICS_AND_ASSISTANT.md). Everything runs
+    // on the HRMIS server. The optional generator is a PCG-hosted language model (OpenAI-compatible API, e.g.
+    // Ollama or vLLM on a PCG machine); it is off unless its URL is set AND its host is listed in allowed_hosts
+    // or is a private address. It only ever receives approved knowledge articles and the question.
+    'ai' => [
+        'insights' => [
+            'history_months' => (int) env('PCG_INSIGHTS_HISTORY_MONTHS', 24),
+            'forecast_months' => (int) env('PCG_INSIGHTS_FORECAST_MONTHS', 6),
+            // counts below this in a breakdown are shown as "fewer than N" (de-identification)
+            'min_cell' => (int) env('PCG_INSIGHTS_MIN_CELL', 5),
+        ],
+        'assistant' => [
+            'retention_days' => (int) env('PCG_ASSISTANT_RETENTION_DAYS', 180),
+            'min_score' => (float) env('PCG_ASSISTANT_MIN_SCORE', 2.0),
+            'hr_contact' => env('PCG_ASSISTANT_HR_CONTACT', 'your unit HR officer or Adjutant'),
+        ],
+        'generator' => [
+            'url' => env('PCG_AI_GENERATOR_URL'),                 // e.g. http://10.0.0.5:11434/v1
+            'model' => env('PCG_AI_GENERATOR_MODEL'),             // e.g. the local model name and version
+            'allowed_hosts' => array_filter(explode(',', (string) env('PCG_AI_ALLOWED_HOSTS', ''))),
+            'timeout' => (int) env('PCG_AI_GENERATOR_TIMEOUT', 20),
+            'location' => env('PCG_AI_GENERATOR_LOCATION'),       // where it runs, for the disclosure page
+        ],
+    ],
+
     // PNPKI document signing (TOR V5 1.12, docs/DIGITAL_SIGNATURES.md). Signatories sign on their own
     // computer with their PNPKI certificate (Acrobat, Foxit, PhilSign); the HRMIS keeps the versions and
     // verifies every signature. trust_bundle: the PNPKI root and intermediate certificates from DICT

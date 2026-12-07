@@ -49,6 +49,7 @@
                 @include('layouts.partials.nav-link', ['href' => route('duties'), 'icon' => 'clipboard-user', 'label' => 'My duties', 'active' => request()->routeIs('duties')])
                 @include('layouts.partials.nav-link', ['href' => route('certificates'), 'icon' => 'file-signature', 'label' => 'Certificates', 'active' => request()->routeIs('certificates*')])
                 @include('layouts.partials.nav-link', ['href' => route('mobile.app'), 'icon' => 'mobile-screen-button', 'label' => 'Android app', 'active' => request()->routeIs('mobile.app')])
+                @include('layouts.partials.nav-link', ['href' => route('assistant'), 'icon' => 'comments', 'label' => 'HR assistant', 'active' => request()->routeIs('assistant*')])
                 @include('layouts.partials.nav-link', ['href' => route('security'), 'icon' => 'shield-halved', 'label' => 'Sign-in and devices', 'active' => request()->routeIs('security')])
 
                 <div class="pcg-nav__section">Training</div>

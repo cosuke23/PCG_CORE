@@ -140,6 +140,11 @@ Route::middleware(['auth', 'member.device', 'member.password'])->group(function 
     Route::get('/password/new', [\App\Http\Controllers\ChoosePasswordController::class, 'memberEdit'])->name('member.password.edit');
     Route::post('/password/new', [\App\Http\Controllers\ChoosePasswordController::class, 'memberUpdate'])
         ->middleware('throttle:member-writes')->name('member.password.update');
+    // HR assistant (TOR V5 1.10, docs/AI_ANALYTICS_AND_ASSISTANT.md)
+    Route::get('/assistant', [\App\Http\Controllers\AssistantController::class, 'index'])->name('assistant');
+    Route::post('/assistant', [\App\Http\Controllers\AssistantController::class, 'ask'])->middleware('throttle:member-writes')->name('assistant.ask');
+    Route::post('/assistant/{message}/escalate', [\App\Http\Controllers\AssistantController::class, 'escalate'])->whereNumber('message')->middleware('throttle:member-writes')->name('assistant.escalate');
+    Route::post('/assistant/{message}/report', [\App\Http\Controllers\AssistantController::class, 'report'])->whereNumber('message')->middleware('throttle:member-writes')->name('assistant.report');
     Route::get('/security', [\App\Http\Controllers\SecurityController::class, 'index'])->name('security');
     Route::get('/my-duties', [\App\Http\Controllers\DutyRosterController::class, 'mine'])->name('duties');
     Route::get('/recall/{id}', [\App\Http\Controllers\RecallController::class, 'member'])->whereNumber('id')->name('recall.show');
@@ -345,6 +350,29 @@ Route::middleware(['admin.session', 'admin.audit'])->group(function () {
                 Route::post('/import/confirm', 'importConfirm')->name('import.confirm');
                 Route::post('/person/{personnel}/punch', 'punch')->whereNumber('personnel')->name('punch');
                 Route::post('/punches/{punch}/void', 'void')->whereNumber('punch')->name('void');
+            });
+        });
+
+    // AI analytics, the HR assistant's knowledge and oversight (TOR V5 1.9 / 1.10, docs/AI_ANALYTICS_AND_ASSISTANT.md)
+    Route::get('/admin/insights', [\App\Http\Controllers\InsightsController::class, 'index'])->middleware('admin.can:insights.view')->name('admin.insights');
+    Route::post('/admin/insights/report', [\App\Http\Controllers\InsightsController::class, 'report'])->middleware('admin.can:insights.view')->name('admin.insights.report');
+    Route::prefix('admin/assistant')->name('admin.assistant.')
+        ->controller(\App\Http\Controllers\AdminAssistantController::class)->group(function () {
+            Route::middleware('admin.can:assistant.manage')->group(function () {
+                Route::get('/articles', 'articles')->name('articles');
+                Route::get('/articles/new', 'create')->name('create');
+                Route::post('/articles', 'store')->name('store');
+                Route::get('/articles/{article}', 'show')->whereNumber('article')->name('show');
+                Route::post('/articles/{article}/approve', 'approve')->whereNumber('article')->name('approve');
+                Route::post('/articles/{article}/retire', 'retire')->whereNumber('article')->name('retire');
+                Route::get('/try', 'tryForm')->name('try');
+                Route::post('/try', 'tryAsk')->name('try.ask');
+                Route::get('/escalations', 'escalations')->name('escalations');
+                Route::post('/escalations/{escalation}/reply', 'reply')->whereNumber('escalation')->name('reply');
+            });
+            Route::middleware('admin.can:ai.oversight')->group(function () {
+                Route::get('/oversight', 'oversight')->name('oversight');
+                Route::post('/feedback/{feedback}/review', 'review')->whereNumber('feedback')->name('review');
             });
         });
 

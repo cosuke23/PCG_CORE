@@ -144,6 +144,11 @@
                 <strong>Operational track</strong>
                 <span>Operational career track courses.</span>
             </a>
+            <a class="pcg-appcard" href="{{ route('assistant') }}" role="listitem">
+                <span class="pcg-row__icon pcg-row__icon--blue" aria-hidden="true"><i class="fa-solid fa-comments"></i></span>
+                <strong>HR assistant</strong>
+                <span>Ask about leave, documents, your SOI and HR procedures.</span>
+            </a>
             <a class="pcg-appcard" href="{{ route('mobile.app') }}" role="listitem">
                 <span class="pcg-row__icon pcg-row__icon--gold" aria-hidden="true"><i class="fa-solid fa-mobile-screen-button"></i></span>
                 <strong>Android app</strong>
