@@ -35,9 +35,15 @@
                 <div class="pcg-field"><label class="pcg-label" for="contact_number">Contact number {!! $opt !!}</label>
                     <input class="pcg-input" id="contact_number" name="contact_number" value="{{ $v('contact_number') }}" maxlength="50"></div>
                 <div class="pcg-field"><label class="pcg-label" for="service_status">Service status</label>
+                    @if (isset(\App\Models\Personnel::SEPARATION_STATUSES[$person->service_status]))
+                        <input type="hidden" name="service_status" value="{{ $person->service_status }}">
+                        <p id="service_status">{{ \App\Models\Personnel::statusLabel($person->service_status) }}</p>
+                        <span class="pcg-help">Changed only by reversing the separation record on the personnel page.</span>
+                    @else
                     <select class="pcg-input" id="service_status" name="service_status">
                         @foreach (\App\Models\Personnel::STATUSES as $k => $label)<option value="{{ $k }}" @selected($v('service_status') === $k)>{{ $label }}</option>@endforeach
-                    </select></div>
+                    </select>
+                    @endif</div>
             </div>
             <div class="pcg-card__body">
                 <div class="pcg-field">

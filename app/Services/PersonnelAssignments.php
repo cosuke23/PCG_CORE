@@ -41,6 +41,8 @@ class PersonnelAssignments
 
             if ($current) {
                 $current->update(['end_date' => $start->copy()->subDay(), 'ended_by' => $adminId]);
+                // a billet belongs to the unit: leaving the unit ends it (App\Support\Positions)
+                \App\Support\Positions::endFor($personnel->id, $start->copy()->subDay()->toDateString(), 'Transferred', $adminId, (int) $data['org_unit_id']);
             }
 
             return PersonnelAssignment::create([

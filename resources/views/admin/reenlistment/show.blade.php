@@ -56,6 +56,7 @@
                         @if ($personal)
                             <div><dt>Contact number</dt><dd>{{ $personal->contact_number ?: '—' }}</dd></div>
                             <div><dt>Civil status</dt><dd>{{ $personal->civil_status ?: '—' }}</dd></div>
+                            <div><dt>Emergency contact</dt><dd>{{ collect([trim(($personal->emergency_contact_name ?? '') . (($personal->emergency_contact_relationship ?? '') !== '' ? ' (' . $personal->emergency_contact_relationship . ')' : '')), $personal->emergency_contact_number ?? null])->filter()->implode(' · ') ?: '—' }}</dd></div>
                         @endif
                     </dl>
                 </div>

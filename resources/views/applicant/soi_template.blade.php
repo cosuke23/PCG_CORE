@@ -213,6 +213,16 @@
                     <td class="font-bold">Driver's License Number: <span
                             class="font-normal">{{ $applicant->drivers_license }}</span></td>
                 </tr>
+                <tr>
+                    <td class="font-bold">Person to Notify in Case of Emergency: <span
+                            class="font-normal">{{ trim(($applicant->emergency_contact_name ?? '') . (($applicant->emergency_contact_relationship ?? '') !== '' ? ' (' . $applicant->emergency_contact_relationship . ')' : '')) }}</span></td>
+                    <td class="font-bold">Contact Number: <span
+                            class="font-normal">{{ $applicant->emergency_contact_number ?? '' }}</span></td>
+                </tr>
+                <tr>
+                    <td class="font-bold" colspan="2">Address: <span
+                            class="font-normal">{{ $applicant->emergency_contact_address ?? '' }}</span></td>
+                </tr>
             </table>
 
             <p class="font-bold mb-2">Dependents: <span class="font-normal">Entry will include (1) Name; (2)

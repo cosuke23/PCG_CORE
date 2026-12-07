@@ -35,6 +35,10 @@ class ReportController extends Controller
         'incomplete' => ['Missing or incomplete information', false],
         'documents' => ['Document verification status', false],
         'trainings' => ['Training and qualifications', true],
+        // TOR V5 1.6 reports (owner request 2026-12-07)
+        'promotions_summary' => ['Promotions by year and rank', true],
+        'attrition' => ['Attrition (retirement and separation)', true],
+        'training_gaps' => ['Training gaps for the next rank', false],
     ];
 
     public function __construct(private OrgScope $scope)
@@ -115,7 +119,7 @@ class ReportController extends Controller
         $rows = Personnel::with(['rank', 'currentAssignment.orgUnit'])->whereIn('id', $this->personnelIds($unitIds))->orderBy('full_name')->get()
             ->map(fn ($p) => [$p->serial_number, $p->full_name, $p->rank?->code, Rank::CLASSIFICATIONS[$p->classification] ?? '',
                 $p->currentAssignment?->orgUnit->code, $p->currentAssignment?->position, $this->d($p->currentAssignment?->start_date),
-                Personnel::STATUSES[$p->service_status] ?? $p->service_status])->all();
+                Personnel::statusLabel($p->service_status)])->all();
 
         return [['Serial number', 'Name', 'Rank', 'Classification', 'Unit', 'Position', 'Assigned since', 'Status'], $rows];
     }
@@ -255,6 +259,55 @@ class ReportController extends Controller
             })->all();
 
         return [['Serial number', 'Name', 'Title', 'Type', 'Provider', 'From', 'To', 'Valid until'], $rows];
+    }
+
+    private function reportPromotionsSummary($from, $to, ?array $unitIds): array
+    {
+        $ranks = Rank::query()->get()->keyBy('id');
+        $rows = Promotion::whereIn('personnel_id', $this->personnelIds($unitIds))
+            ->whereBetween('effective_date', [$from->toDateString(), $to->toDateString()])->get(['effective_date', 'to_rank_id'])
+            ->groupBy(fn ($p) => Carbon::parse($p->effective_date)->year . '|' . $p->to_rank_id)
+            ->map(function ($g, $key) use ($ranks) {
+                [$year, $rankId] = explode('|', $key);
+                $rank = $ranks[(int) $rankId] ?? null;
+
+                return [(int) $year, $rank?->code, $rank?->name, Rank::CLASSIFICATIONS[$rank?->classification] ?? '', $g->count(), (int) ($rank?->seniority ?? 0)];
+            })
+            ->sortBy([[0, 'asc'], [5, 'desc']])->map(fn ($r) => array_slice($r, 0, 5))->values()->all();
+
+        return [['Year', 'Promoted to', 'Rank name', 'Classification', 'Promotions'], $rows];
+    }
+
+    /** Separations by the unit the person left (so a scoped admin keeps seeing their own leavers). */
+    private function reportAttrition($from, $to, ?array $unitIds): array
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('personnel_separations')) {
+            return [['Effective', 'Serial number', 'Name', 'Type', 'Unit left', 'Order / reference'], []];
+        }
+        $rows = DB::table('personnel_separations as s')->join('personnel as p', 'p.id', '=', 's.personnel_id')
+            ->leftJoin('org_units as u', 'u.id', '=', 's.org_unit_id')->whereNull('s.reversed_at')
+            ->when($unitIds !== null, fn ($q) => $q->whereIn('s.org_unit_id', $unitIds))
+            ->whereBetween('s.effective_date', [$from->toDateString(), $to->toDateString()])
+            ->orderBy('s.effective_date')->get(['s.effective_date', 'p.serial_number', 'p.full_name', 's.type', 'u.code', 's.order_reference'])
+            ->map(fn ($r) => [$this->d($r->effective_date), $r->serial_number, $r->full_name, \App\Support\Separations::TYPES[$r->type] ?? $r->type, $r->code, $r->order_reference])->all();
+
+        return [['Effective', 'Serial number', 'Name', 'Type', 'Unit left', 'Order / reference'], $rows];
+    }
+
+    /**
+     * Active personnel missing a course required for their next rank. The courses come only
+     * from config('pcg.promotion.ranks') (PCG_PROMOTION_RANKS, from the directive); none are assumed.
+     */
+    private function reportTrainingGaps($from, $to, ?array $unitIds): array
+    {
+        $query = $this->scope->personnelQuery()
+            ->when($unitIds !== null, fn ($q) => $q->whereHas('currentAssignment', fn ($a) => $a->whereIn('org_unit_id', $unitIds)));
+        $rows = \App\Support\PromotionEligibility::rows($query, now('Asia/Manila')->startOfDay())
+            ->filter(fn ($r) => $r->next && $r->missing)
+            ->map(fn ($r) => [$r->serial_number, $r->name, $r->rank, $r->next, $r->unit, implode('; ', $r->missing), $r->due ?? ''])
+            ->values()->all();
+
+        return [['Serial number', 'Name', 'Rank', 'Next rank', 'Unit', 'Missing courses', 'Promotion due (time in grade)'], $rows];
     }
 
     private function csv(string $type, array $columns, array $rows)

@@ -28,7 +28,7 @@ class PersonnelController extends Controller
             'q' => 'nullable|string|max:100',
             'unit' => 'nullable|integer',
             'classification' => ['nullable', Rule::in(array_keys(Rank::CLASSIFICATIONS))],
-            'status' => ['nullable', Rule::in(array_keys(Personnel::STATUSES))],
+            'status' => ['nullable', Rule::in(array_keys(Personnel::STATUSES + Personnel::SEPARATION_STATUSES))],
             'unassigned' => 'nullable|boolean',
             'incomplete' => 'nullable|boolean',
         ]);
@@ -81,6 +81,13 @@ class PersonnelController extends Controller
             'hiddenDocuments' => $restricted ? 0 : $personnel->documents->filter(fn ($d) => $d->category->is_restricted)->count(),
             'categories' => \App\Models\DocumentCategory::where('is_active', true)->orderBy('sort_order')->get()
                 ->filter(fn ($c) => $restricted || !$c->is_restricted),
+            'separation' => \App\Support\Separations::current($personnel->id),
+            'positionsHeld' => \App\Support\Positions::ready()
+                ? \Illuminate\Support\Facades\DB::table('position_holders as h')->join('positions as p', 'p.id', '=', 'h.position_id')
+                    ->join('org_units as u', 'u.id', '=', 'p.org_unit_id')->where('h.personnel_id', $personnel->id)
+                    ->orderByRaw('h.end_date is null desc')->orderByDesc('h.start_date')
+                    ->get(['p.title', 'u.code as unit_code', 'h.start_date', 'h.end_date', 'h.order_reference', 'h.end_reason'])
+                : collect(),
         ]);
     }
 
@@ -115,7 +122,9 @@ class PersonnelController extends Controller
             'email' => 'nullable|email|max:255',
             'contact_number' => 'nullable|string|max:50',
             'date_entered_service' => 'nullable|date',
-            'service_status' => ['required', Rule::in(array_keys(Personnel::STATUSES))],
+            // retired / separated change only through a separation record or its reversal
+            'service_status' => ['required', Rule::in(isset(Personnel::SEPARATION_STATUSES[$personnel->service_status])
+                ? [$personnel->service_status] : array_keys(Personnel::STATUSES))],
             'change_reason' => 'required|string|max:500',
         ], ['change_reason.required' => 'Say why the record is being changed (kept in the audit log).']);
 

@@ -17,6 +17,17 @@ class Personnel extends Model
         'inactive' => 'Inactive',
     ];
 
+    /** Set only by a retirement or separation record (App\Support\Separations), never by editing. */
+    public const SEPARATION_STATUSES = [
+        'retired' => 'Retired',
+        'separated' => 'Separated',
+    ];
+
+    public static function statusLabel(?string $status): string
+    {
+        return (self::STATUSES + self::SEPARATION_STATUSES)[$status] ?? (string) $status;
+    }
+
     protected $fillable = [
         'serial_number', 'last_name', 'first_name', 'middle_name', 'suffix', 'full_name',
         'date_of_birth', 'email', 'contact_number', 'classification', 'rank_id', 'rank_date',

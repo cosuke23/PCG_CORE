@@ -128,6 +128,10 @@ class TempRegistrationController extends Controller
                     'gsis' => 'nullable|string|max:50',
                     'sss' => 'nullable|string|max:50',
                     'drivers_license' => 'nullable|string|max:50',
+                    'emergency_contact_name' => 'nullable|string|max:150',
+                    'emergency_contact_relationship' => 'nullable|string|max:50',
+                    'emergency_contact_number' => 'nullable|string|max:50',
+                    'emergency_contact_address' => 'nullable|string|max:255',
                 ]);
                 if ($validator->fails()) {
                     Log::warning('❌ Validation Failed', $validator->errors()->toArray());
@@ -195,7 +199,7 @@ class TempRegistrationController extends Controller
             // ✅ INSERT OR UPDATE
             DB::table('reinlist_personal_info')->updateOrInsert(
                 ['personnel_id' => $final_personnel_id],
-                [
+                \App\Support\TableColumns::fit('reinlist_personal_info', [
                     'serial_number' => $serial_number,
                     'nickname' => $request->nickname,
                     'sex' => $request->sex,
@@ -228,9 +232,15 @@ class TempRegistrationController extends Controller
                     'sss' => $request->sss,
                     'drivers_license' => $request->drivers_license,
 
+                    // emergency contact (migration 2026_12_07_000001; fit() skips them before it runs)
+                    'emergency_contact_name' => $request->emergency_contact_name,
+                    'emergency_contact_relationship' => $request->emergency_contact_relationship,
+                    'emergency_contact_number' => $request->emergency_contact_number,
+                    'emergency_contact_address' => $request->emergency_contact_address,
+
                     'updated_at' => now(),
                     'created_at' => now(),
-                ]
+                ])
             );
 
 

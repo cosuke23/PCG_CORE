@@ -128,6 +128,12 @@ class DashboardController extends Controller
                 'rpi.sss',
                 'rpi.drivers_license'
             )
+            ->when(\Illuminate\Support\Facades\Schema::hasColumn('reinlist_personal_info', 'emergency_contact_name'), fn ($q) => $q->addSelect(
+                'rpi.emergency_contact_name',
+                'rpi.emergency_contact_relationship',
+                'rpi.emergency_contact_number',
+                'rpi.emergency_contact_address'
+            ))
             ->where('rbi.serial_number', $serialNumber)
             ->first();
 

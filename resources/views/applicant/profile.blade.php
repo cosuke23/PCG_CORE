@@ -282,6 +282,29 @@
                     </section>
 
                     <section class="soi-section">
+                        <h4>Emergency contact</h4>
+                        <p class="pcg-help">The person to notify if something happens to you.</p>
+                        <div class="soi-grid soi-grid--2">
+                            <label class="soi-field">
+                                <span class="pcg-label">Name</span>
+                                <input type="text" class="pcg-input" name="emergency_contact_name" x-model="personal.emergency_contact_name" maxlength="150" autocomplete="off">
+                            </label>
+                            <label class="soi-field">
+                                <span class="pcg-label">Relationship</span>
+                                <input type="text" class="pcg-input" name="emergency_contact_relationship" x-model="personal.emergency_contact_relationship" maxlength="50" placeholder="e.g. Spouse, Mother">
+                            </label>
+                            <label class="soi-field">
+                                <span class="pcg-label">Contact number</span>
+                                <input type="text" class="pcg-input" name="emergency_contact_number" x-model="personal.emergency_contact_number" maxlength="50" inputmode="tel" autocomplete="off">
+                            </label>
+                            <label class="soi-field">
+                                <span class="pcg-label">Address</span>
+                                <textarea class="pcg-input" name="emergency_contact_address" rows="2" maxlength="255" x-model="personal.emergency_contact_address"></textarea>
+                            </label>
+                        </div>
+                    </section>
+
+                    <section class="soi-section">
                         <h4>Government identifiers</h4>
                         <div class="soi-grid soi-grid--3">
                             <label class="soi-field">
@@ -1681,7 +1704,11 @@
                     pagibig: @json($reinlistData->pagibig ?? ''),
                     gsis: @json($reinlistData->gsis ?? ''),
                     sss: @json($reinlistData->sss ?? ''),
-                    drivers_license: @json($reinlistData->drivers_license ?? '')
+                    drivers_license: @json($reinlistData->drivers_license ?? ''),
+                    emergency_contact_name: @json($reinlistData->emergency_contact_name ?? ''),
+                    emergency_contact_relationship: @json($reinlistData->emergency_contact_relationship ?? ''),
+                    emergency_contact_number: @json($reinlistData->emergency_contact_number ?? ''),
+                    emergency_contact_address: @json($reinlistData->emergency_contact_address ?? '')
                 },
 
                 // ================= STEP 3 - 5: Arrays =================

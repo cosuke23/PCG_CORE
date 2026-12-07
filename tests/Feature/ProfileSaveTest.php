@@ -95,4 +95,50 @@ class ProfileSaveTest extends TestCase
 
         $this->assertSame(['Existing Child'], DB::table('reinlist_dependents')->pluck('name')->all());
     }
+
+    private function addEmergencyColumns(): void
+    {
+        (require base_path('database/migrations/2026_12_07_000001_add_emergency_contact_to_reinlist_personal_info.php'))->up();
+    }
+
+    public function test_step2_saves_the_emergency_contact()
+    {
+        $this->addEmergencyColumns();
+
+        $this->actingAs($this->user)->postJson('/temp-save/step2', [
+            'emergency_contact_name' => 'Ana Santos',
+            'emergency_contact_relationship' => 'Spouse',
+            'emergency_contact_number' => '09171234567',
+            'emergency_contact_address' => 'Taguig City',
+        ])->assertOk();
+
+        $row = DB::table('reinlist_personal_info')->where('serial_number', 'SN-1')->first();
+        $this->assertSame('Ana Santos', $row->emergency_contact_name);
+        $this->assertSame('Spouse', $row->emergency_contact_relationship);
+        $this->assertSame('09171234567', $row->emergency_contact_number);
+        $this->assertSame('Taguig City', $row->emergency_contact_address);
+    }
+
+    public function test_step2_rejects_an_overlong_emergency_contact()
+    {
+        $this->addEmergencyColumns();
+
+        $this->actingAs($this->user)->postJson('/temp-save/step2', ['emergency_contact_number' => str_repeat('9', 51)])
+            ->assertStatus(422);
+    }
+
+    public function test_step2_still_saves_before_the_migration_runs()
+    {
+        $this->actingAs($this->user)->postJson('/temp-save/step2', ['emergency_contact_name' => 'Ana Santos'])->assertOk();
+    }
+
+    public function test_emergency_contact_migration_is_reversible()
+    {
+        $migration = require base_path('database/migrations/2026_12_07_000001_add_emergency_contact_to_reinlist_personal_info.php');
+        $migration->up();
+        $this->assertTrue(Schema::hasColumn('reinlist_personal_info', 'emergency_contact_number'));
+        $migration->down();
+        $this->assertFalse(Schema::hasColumn('reinlist_personal_info', 'emergency_contact_number'));
+        $this->assertTrue(Schema::hasColumn('reinlist_personal_info', 'serial_number'));
+    }
 }
