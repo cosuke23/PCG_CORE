@@ -160,7 +160,8 @@ checker): the super admin creates the account (and grants M1 access), the first 
 emailed temporary password, the emailed code and the checker's own password, then document review
 (a return refused without a comment, a return, an approval), 201 file review, leave approval, leave
 credits (RNR days), and readiness with the duty roster and recall (unit) or the unit filter and leave
-summary (M1). Same commands with `film-checker.js unit film-unit` / `film-checker.js m1 film-m1`.
+summary (M1). Same commands with `film-checker.js unit film-unit` / `film-checker.js m1 film-m1`. Build these with
+`WALKTHROUGH_ACTION_SPEED=1` (their steps are shorter; 1 gives about 5:45, 2.5 about 4:35).
 Shared helpers (recording, pointer, captions, targets) are in `film_lib.js`.
 
 The result is `MEPCOM_HRMIS_Walkthrough_Non-officer.mp4` (or `_Officer.mp4`) with a chapters file;
