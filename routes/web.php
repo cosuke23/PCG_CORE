@@ -307,6 +307,18 @@ Route::middleware(['admin.session', 'admin.audit'])->group(function () {
     Route::get('/admin/organization', [\App\Http\Controllers\OrganizationController::class, 'index'])
         ->middleware('admin.can:org.view')->name('admin.organization.index');
 
+    // positions, holders and the manpower complement (TOR V5 1.3 / 1.7, owner request 2026-12-07)
+    Route::prefix('admin/positions')->name('admin.positions.')
+        ->controller(\App\Http\Controllers\PositionController::class)->group(function () {
+            Route::get('/', 'index')->middleware('admin.can:org.view')->name('index');
+            Route::middleware('admin.can:personnel.edit')->group(function () {
+                Route::post('/', 'store')->name('store');
+                Route::post('/{position}', 'update')->whereNumber('position')->name('update');
+                Route::post('/{position}/fill', 'fill')->whereNumber('position')->name('fill');
+                Route::post('/{position}/vacate', 'vacate')->whereNumber('position')->name('vacate');
+            });
+        });
+
     Route::prefix('admin/personnel')->name('admin.personnel.')
         ->controller(\App\Http\Controllers\PersonnelController::class)->group(function () {
             Route::middleware('admin.can:personnel.view')->group(function () {

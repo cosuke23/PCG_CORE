@@ -68,6 +68,7 @@
                     @endif
                     @include('layouts.partials.nav-link', $link('admin.reports.index', 'table-list', 'Reports', 'admin.reports.*'))
                     @include('layouts.partials.nav-link', $link('admin.organization.index', 'sitemap', 'Organization', 'admin.organization.*'))
+                    @include('layouts.partials.nav-link', $link('admin.positions.index', 'chair', 'Positions and vacancies', 'admin.positions.*'))
                 @endif
 
                 @if ($can('soi.adjutant') || $can('soi.reopen'))

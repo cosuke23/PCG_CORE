@@ -81,6 +81,12 @@ class PersonnelController extends Controller
             'hiddenDocuments' => $restricted ? 0 : $personnel->documents->filter(fn ($d) => $d->category->is_restricted)->count(),
             'categories' => \App\Models\DocumentCategory::where('is_active', true)->orderBy('sort_order')->get()
                 ->filter(fn ($c) => $restricted || !$c->is_restricted),
+            'positionsHeld' => \App\Support\Positions::ready()
+                ? \Illuminate\Support\Facades\DB::table('position_holders as h')->join('positions as p', 'p.id', '=', 'h.position_id')
+                    ->join('org_units as u', 'u.id', '=', 'p.org_unit_id')->where('h.personnel_id', $personnel->id)
+                    ->orderByRaw('h.end_date is null desc')->orderByDesc('h.start_date')
+                    ->get(['p.title', 'u.code as unit_code', 'h.start_date', 'h.end_date', 'h.order_reference', 'h.end_reason'])
+                : collect(),
         ]);
     }
 

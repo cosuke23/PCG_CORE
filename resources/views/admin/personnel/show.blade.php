@@ -71,6 +71,27 @@
                     @endif
                 </section>
 
+                @if (($positionsHeld ?? collect())->isNotEmpty())
+                    <section class="pcg-card" id="positions" aria-labelledby="pos-heading">
+                        <div class="pcg-card__header"><h3 id="pos-heading">Positions held</h3></div>
+                        <div class="pcg-table-wrap">
+                            <table class="pcg-table">
+                                <thead><tr><th scope="col">Position</th><th scope="col">Period</th><th scope="col">Order / reason</th></tr></thead>
+                                <tbody>
+                                    @foreach ($positionsHeld as $h)
+                                        <tr>
+                                            <td><strong>{{ $h->title }}</strong><span class="pcg-table__muted">{{ $h->unit_code }}</span></td>
+                                            <td>{{ \Illuminate\Support\Carbon::parse($h->start_date)->format('d M Y') }} – {{ $h->end_date ? \Illuminate\Support\Carbon::parse($h->end_date)->format('d M Y') : 'present' }}
+                                                @if (!$h->end_date) <span class="pcg-badge pcg-badge--success">Current</span> @endif</td>
+                                            <td>{{ $h->order_reference ?: '—' }}@if ($h->end_reason)<span class="pcg-table__muted">{{ $h->end_reason }}</span>@endif</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                @endif
+
                 <section class="pcg-card" id="ranks" aria-labelledby="rank-heading">
                     <div class="pcg-card__header"><h3 id="rank-heading">Rank history</h3></div>
                     @if ($person->promotions->isEmpty())

@@ -58,6 +58,7 @@ class AccessControlTest extends TestCase
             ['get', '/admin/osaert'],
             ['post', '/admin/osaert/bulk-upload'],
             ['get', '/admin/organization'],
+            ['get', '/admin/positions'],
             ['get', '/admin/hrmis'],
             ['post', '/admin/hrmis/export'],
             ['get', '/admin/adjutant'],
@@ -130,6 +131,10 @@ class AccessControlTest extends TestCase
             ['get', '/admin/personnel/1'],
             ['post', '/admin/personnel/1/assignments'],
             ['post', '/admin/organization'],
+            ['post', '/admin/positions'],
+            ['post', '/admin/positions/1'],
+            ['post', '/admin/positions/1/fill'],
+            ['post', '/admin/positions/1/vacate'],
             ['post', '/admin/organization/1'],
             ['post', '/admin/organization/1/status'],
         ];
