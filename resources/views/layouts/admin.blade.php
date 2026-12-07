@@ -163,6 +163,7 @@
                     <div class="pcg-nav__section">Security</div>
                     @if ($super)
                         @include('layouts.partials.nav-link', $link('admin.accounts.index', 'users-gear', 'Admin accounts', 'admin.accounts.index'))
+                        @include('layouts.partials.nav-link', $link('admin.api-clients.index', 'plug', 'API clients', 'admin.api-clients.*'))
                     @endif
                     @include('layouts.partials.nav-link', $link('admin.accounts.audit', 'clipboard-list', 'Audit log', 'admin.accounts.audit'))
                 @endif

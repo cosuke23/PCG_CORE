@@ -1,0 +1,253 @@
+openapi: 3.0.3
+info:
+  title: MEPCOM HRMIS API
+  version: "1.0"
+  description: |
+    Read-only API for other PCG systems (asset, medical, dental and others) to read
+    personnel, organization and position data from the HRMIS. See docs/API.md.
+
+    - Each system gets its own token from a super admin (Admin console, Security, API clients).
+      Send it as `Authorization: Bearer pcgk_...`.
+    - A token has scopes and may be limited to one unit (and the units under it) and to fixed addresses.
+    - Never returned: birth date, email, contact number, addresses, documents, SOI details.
+    - Every call is written to the audit log. Limit: 120 requests a minute per token.
+servers:
+  - url: /api/v1
+security:
+  - bearer: []
+paths:
+  /org-units:
+    get:
+      summary: Organization units
+      description: "Scope: org.read. Units the token may read, sorted by code."
+      responses:
+        "200":
+          description: Units
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/OrgUnit" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /personnel:
+    get:
+      summary: Personnel list
+      description: "Scope: personnel.read. Personnel whose current assignment is in the token's units, sorted by serial number."
+      parameters:
+        - { name: unit, in: query, schema: { type: string }, description: Unit code; includes the units under it. 404 when outside the token's units. }
+        - { name: status, in: query, schema: { type: string }, description: "Service status, e.g. active, retired, separated." }
+        - { name: classification, in: query, schema: { type: string, enum: [officer, non_officer] } }
+        - { name: updated_since, in: query, schema: { type: string, format: date }, description: Only records changed on or after this date (for synchronisation). }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
+      responses:
+        "200":
+          description: One page of personnel
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/PersonSummary" } }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /personnel/{serial}:
+    get:
+      summary: One person with history
+      description: "Scope: personnel.read. 404 when the serial number is unknown or outside the token's units."
+      parameters:
+        - { name: serial, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The person
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/PersonDetail" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /positions:
+    get:
+      summary: Positions and current holders
+      description: "Scope: positions.read. Active positions from the table of organization entered by HR."
+      parameters:
+        - { name: unit, in: query, schema: { type: string }, description: Unit code; includes the units under it. }
+        - { name: show, in: query, schema: { type: string, enum: [all, vacant, filled], default: all } }
+      responses:
+        "200":
+          description: Positions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Position" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /complement:
+    get:
+      summary: Manpower complement per unit
+      description: "Scope: positions.read. Authorized, filled and vacant positions and actual strength (active personnel assigned)."
+      responses:
+        "200":
+          description: Complement
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/ComplementRow" } }
+                  totals:
+                    type: object
+                    properties:
+                      authorized: { type: integer }
+                      filled: { type: integer }
+                      vacant: { type: integer }
+                      strength: { type: integer }
+                      fill_percent: { type: integer, nullable: true }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: "API client token (starts with pcgk_), created at Admin console > Security > API clients."
+  responses:
+    Unauthorized:
+      description: "Missing, unknown, expired or revoked token (error: invalid_token)."
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Forbidden:
+      description: "Token lacks the scope (insufficient_scope) or is not allowed from this address (address_not_allowed)."
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    NotFound:
+      description: Unknown, or outside the token's units.
+      content: { application/json: { schema: { type: object, properties: { message: { type: string } } } } }
+    Invalid:
+      description: A parameter is not valid.
+      content: { application/json: { schema: { type: object, properties: { message: { type: string }, errors: { type: object } } } } }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+        message: { type: string }
+    PageMeta:
+      type: object
+      properties:
+        page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+        last_page: { type: integer }
+    OrgUnit:
+      type: object
+      properties:
+        code: { type: string }
+        name: { type: string }
+        type: { type: string, nullable: true }
+        parent_code: { type: string, nullable: true }
+        is_active: { type: boolean }
+    Rank:
+      type: object
+      nullable: true
+      properties:
+        code: { type: string }
+        name: { type: string }
+    UnitRef:
+      type: object
+      nullable: true
+      properties:
+        code: { type: string }
+        name: { type: string }
+    PersonSummary:
+      type: object
+      properties:
+        serial_number: { type: string }
+        full_name: { type: string }
+        last_name: { type: string, nullable: true }
+        first_name: { type: string, nullable: true }
+        middle_name: { type: string, nullable: true }
+        suffix: { type: string, nullable: true }
+        rank: { $ref: "#/components/schemas/Rank" }
+        classification: { type: string, nullable: true, enum: [officer, non_officer, null] }
+        service_status: { type: string }
+        unit: { $ref: "#/components/schemas/UnitRef" }
+        assigned_since: { type: string, format: date, nullable: true }
+        updated_at: { type: string, format: date-time, nullable: true }
+    PersonDetail:
+      allOf:
+        - $ref: "#/components/schemas/PersonSummary"
+        - type: object
+          properties:
+            assignments:
+              type: array
+              items:
+                type: object
+                properties:
+                  unit_code: { type: string }
+                  start_date: { type: string, format: date }
+                  end_date: { type: string, format: date, nullable: true }
+                  order_reference: { type: string, nullable: true }
+            promotions:
+              type: array
+              items:
+                type: object
+                properties:
+                  from_rank: { type: string, nullable: true }
+                  to_rank: { type: string }
+                  effective_date: { type: string, format: date }
+                  order_reference: { type: string, nullable: true }
+            positions:
+              type: array
+              items:
+                type: object
+                properties:
+                  title: { type: string }
+                  unit_code: { type: string }
+                  start_date: { type: string, format: date }
+                  end_date: { type: string, format: date, nullable: true }
+            separation:
+              type: object
+              nullable: true
+              properties:
+                type: { type: string, enum: [retirement, resignation, discharge, end_of_enlistment, death, other] }
+                effective_date: { type: string, format: date }
+                order_reference: { type: string }
+    Position:
+      type: object
+      properties:
+        id: { type: integer }
+        unit_code: { type: string }
+        title: { type: string }
+        rank: { type: string, nullable: true }
+        classification: { type: string, nullable: true }
+        source_reference: { type: string, nullable: true }
+        vacant: { type: boolean }
+        holder:
+          type: object
+          nullable: true
+          properties:
+            serial_number: { type: string }
+            full_name: { type: string }
+            rank: { type: string, nullable: true }
+            since: { type: string, format: date }
+    ComplementRow:
+      type: object
+      properties:
+        code: { type: string }
+        name: { type: string }
+        authorized: { type: integer }
+        filled: { type: integer }
+        vacant: { type: integer }
+        strength: { type: integer }
+        difference: { type: integer, nullable: true, description: "strength - authorized; null when no positions are recorded" }
+        fill_percent: { type: integer, nullable: true }

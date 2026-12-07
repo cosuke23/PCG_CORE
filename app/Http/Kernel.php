@@ -64,6 +64,7 @@ class Kernel extends HttpKernel
         'member.password' => \App\Http\Middleware\EnsureMemberPasswordChosen::class,
         'admin.audit' => \App\Http\Middleware\AuditAdminRequests::class,
         'unit.session' => \App\Http\Middleware\EnsureUnitSession::class,
+        'api.client' => \App\Http\Middleware\AuthenticateApiClient::class,
         'unit.m1' => \App\Http\Middleware\EnsureUnitM1::class,
         'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
         'auth.session' => \Illuminate\Session\Middleware\AuthenticateSession::class,
