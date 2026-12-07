@@ -180,6 +180,21 @@ return [
         'max_age_days' => (int) env('PCG_ATTENDANCE_MAX_AGE_DAYS', 400),
     ],
 
+    // PNPKI document signing (TOR V5 1.12, docs/DIGITAL_SIGNATURES.md). Signatories sign on their own
+    // computer with their PNPKI certificate (Acrobat, Foxit, PhilSign); the HRMIS keeps the versions and
+    // verifies every signature. trust_bundle: the PNPKI root and intermediate certificates from DICT
+    // (PEM, installed by the server owner); without it no signer can be confirmed.
+    'signing' => [
+        'root' => env('PCG_SIGNING_ROOT', storage_path('app/private/signed-documents')),
+        'trust_bundle' => env('PCG_PNPKI_CA_BUNDLE', storage_path('app/private/pnpki/trust.pem')),
+        // a signature counts for a workflow step only when its certificate leads to the trust bundle
+        'require_trusted' => (bool) env('PCG_SIGNING_REQUIRE_TRUSTED', true),
+        // fetch the revocation list named in each certificate (needs outbound HTTP to DICT)
+        'check_revocation' => (bool) env('PCG_SIGNING_CHECK_REVOCATION', true),
+        'crl_timeout' => (int) env('PCG_SIGNING_CRL_TIMEOUT', 5),
+        'max_kb' => (int) env('PCG_SIGNING_MAX_KB', 20480),
+    ],
+
     // Leave module (App\Support\LeaveTypes, LeaveCredits, LeaveCalendar). Defaults until the PCG
     // leave directive is supplied; set the directive's numbers here or in .env.
     'leave' => [

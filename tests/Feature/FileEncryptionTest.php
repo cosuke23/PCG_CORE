@@ -34,7 +34,7 @@ class FileEncryptionTest extends TestCase
         File::ensureDirectoryExists($this->root);
         // every folder the commands walk points into the test folder
         config(['pcg.upload_root' => $this->root, 'pcg.selfie_dir' => $this->root . '/selfies',
-            'pcg.document_root' => $this->root . '/personnel-documents', 'pcg.legacy_photo_dir' => $this->root . '/public-disk/profile_photos']);
+            'pcg.document_root' => $this->root . '/personnel-documents', 'pcg.signing.root' => $this->root . '/signed-documents', 'pcg.legacy_photo_dir' => $this->root . '/public-disk/profile_photos']);
         FileKeys::flush();
     }
 
