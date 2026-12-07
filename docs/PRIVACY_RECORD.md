@@ -23,6 +23,7 @@ contact are in `config('pcg.privacy')` (`PCG_PRIVACY_NOTICE_VERSION`,
 | Residence location (map pin) | `personnel_data.latitude/longitude` | emergency and recall planning | consent at registration |
 | Leave and credits | `leave_requests`, `leave_credit_entries` | leave administration, readiness | mandate |
 | NUP attendance: time clock user number and time-in/out punches (no fingerprints or face images: the time clocks keep their own templates) | `attendance_enrollments`, `attendance_punches`, `attendance_devices` | attendance monitoring and reports, daily time record | mandate (civil service attendance rules) |
+| Signed documents and signatories' public PNPKI certificates (name, email, certificate serial; never a private key) | `signing_*` tables, `signed-documents` upload area (encrypted) | PNPKI signing and verification of HR documents (docs/DIGITAL_SIGNATURES.md) | mandate (RA 8792, CSC Res. 2301126) |
 | Training (MEPTDI LMS, OSAERT) | `training_*`, `course_*` | training records, certificates | mandate |
 | Activity records: sign-ins, downloads, changes, IP address | `admin_audit_logs`, `storage/logs/audit-*.log` | security, accountability | legitimate interest / mandate |
 | Contact form messages | `contact_messages` | answer questions | consent (sending the message) |

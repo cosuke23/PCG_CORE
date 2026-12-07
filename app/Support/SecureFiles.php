@@ -46,6 +46,7 @@ class SecureFiles
             'profile_photos' => $upload . '/profile_photos',
             'selfies' => rtrim((string) config('pcg.selfie_dir'), '/\\'),
             'personnel-documents' => rtrim((string) config('pcg.document_root'), '/\\'),
+            'signed-documents' => rtrim((string) config('pcg.signing.root'), '/\\'),
         ];
     }
 

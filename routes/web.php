@@ -91,6 +91,10 @@ Route::middleware('throttle:public-verify')->group(function () {
     // service certificates printed from PCG HRMIS (QR code -> /verify/certificate/{code})
     Route::get('/verify/certificate', [\App\Http\Controllers\ServiceCertificateController::class, 'verify'])->name('certificate.verify');
     Route::get('/verify/certificate/{code}', [\App\Http\Controllers\ServiceCertificateController::class, 'verify'])->where('code', '[A-Za-z0-9-]{1,20}')->name('certificate.verify.code');
+    // documents signed with PNPKI certificates (docs/DIGITAL_SIGNATURES.md); "check your copy" never stores the file
+    Route::get('/verify/document', [\App\Http\Controllers\DocumentSigningController::class, 'publicShow'])->name('signing.verify');
+    Route::get('/verify/document/{code}', [\App\Http\Controllers\DocumentSigningController::class, 'publicShow'])->where('code', '[A-Za-z0-9-]{1,20}')->name('signing.verify.code');
+    Route::post('/verify/document/{code}', [\App\Http\Controllers\DocumentSigningController::class, 'publicCheck'])->where('code', '[A-Za-z0-9-]{1,20}')->middleware('throttle:public-check')->name('signing.verify.check');
 });
 
 
@@ -341,6 +345,29 @@ Route::middleware(['admin.session', 'admin.audit'])->group(function () {
                 Route::post('/import/confirm', 'importConfirm')->name('import.confirm');
                 Route::post('/person/{personnel}/punch', 'punch')->whereNumber('personnel')->name('punch');
                 Route::post('/punches/{punch}/void', 'void')->whereNumber('punch')->name('void');
+            });
+        });
+
+    // PNPKI document signing (TOR V5 1.12, owner request 2026-12-08, docs/DIGITAL_SIGNATURES.md)
+    Route::prefix('admin/signing')->name('admin.signing.')
+        ->controller(\App\Http\Controllers\DocumentSigningController::class)->group(function () {
+            Route::middleware('admin.can:signing.view')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/verify', 'verifyForm')->name('verify');
+                Route::post('/verify', 'verifyCheck')->name('verify.check');
+                Route::get('/documents/{document}', 'show')->whereNumber('document')->name('show');
+                Route::get('/documents/{document}/versions/{version}', 'download')->whereNumber(['document', 'version'])->name('download');
+            });
+            Route::middleware('admin.can:signing.manage')->group(function () {
+                Route::get('/new', 'create')->name('create');
+                Route::post('/', 'store')->name('store');
+                Route::post('/documents/{document}/signed', 'upload')->whereNumber('document')->name('upload');
+                Route::post('/documents/{document}/cancel', 'cancel')->whereNumber('document')->name('cancel');
+            });
+            Route::middleware('admin.can:signing.certificates')->group(function () {
+                Route::get('/certificates', 'certificates')->name('certificates');
+                Route::post('/certificates', 'storeCertificate')->name('certificates.store');
+                Route::post('/certificates/{certificate}/deactivate', 'deactivateCertificate')->whereNumber('certificate')->name('certificates.deactivate');
             });
         });
 

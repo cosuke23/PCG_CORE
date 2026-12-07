@@ -25,6 +25,7 @@ return [
         'Leave, readiness and operations' => ['leave_requests', 'leave_credit_entries', 'attendance_enrollments', 'attendance_punches', 'attendance_devices', 'duty_assignments', 'recalls', 'recall_responses'],
         'Functional units' => ['functional_units', 'functional_unit_members', 'unit_cases', 'unit_case_events', 'unit_case_items', 'unit_case_attachments',
             'unit_case_beneficiaries', 'unit_handoffs', 'unit_notifications', 'policy_sources', 'policy_rules', 'recruitment_cycles', 'hrpc_applicants'],
+        'Document signing' => ['signing_documents', 'signing_steps', 'signing_versions', 'signing_certificates'],
         'Accounts, checkers and audit' => ['admin_users', 'admin_audit_logs', 'unit_users', 'api_clients', 'contact_messages', 'profiles', 'applicants'],
         'Training (MEPTDI LMS, OSAERT, tracks)' => ['courses', 'course_students', 'training_courses', 'training_applications', 'administrative_tracks',
             'operation_tracks', 'rank_equivalencies', 'osaert_trainees'],
@@ -75,6 +76,13 @@ return [
         ['attendance_punches', 'device_id', 'attendance_devices', 'id'],
         ['attendance_devices', 'org_unit_id', 'org_units', 'id'],
         ['attendance_devices', 'api_client_id', 'api_clients', 'id'],
+        ['signing_documents', 'org_unit_id', 'org_units', 'id'],
+        ['signing_steps', 'document_id', 'signing_documents', 'id'],
+        ['signing_steps', 'certificate_id', 'signing_certificates', 'id'],
+        ['signing_steps', 'signed_version_id', 'signing_versions', 'id'],
+        ['signing_versions', 'document_id', 'signing_documents', 'id'],
+        ['signing_versions', 'step_id', 'signing_steps', 'id'],
+        ['signing_certificates', 'personnel_id', 'personnel', 'id'],
     ],
 
     'tables' => [
@@ -185,6 +193,16 @@ return [
             'punched_at' => 'Philippine (Asia/Manila) time as the time clock shows it.', 'direction' => 'in, out, or null when the clock did not say.',
             'source' => 'import, api or manual.', 'fingerprint' => 'SHA-256 of person and second: the same punch is kept once.',
             'note' => 'Reason for a manual punch.', 'void_reason' => 'Why the punch was voided.']],
+        'signing_documents' => ['Documents going round their signatories for PNPKI digital signatures (docs/DIGITAL_SIGNATURES.md). Cancelled with a reason, never deleted.', [
+            'code' => 'Public check code (XXXX-XXXX-XXXX) for /verify/document.', 'original_sha256' => 'SHA-256 of the file as first uploaded.',
+            'current_version' => 'Latest version number in signing_versions.', 'status' => 'in_progress | completed | cancelled.']],
+        'signing_steps' => ['The signatories of a document in order and what the server found in each signature.', [
+            'certificate_id' => 'The registered certificate that must make this signature.', 'signed_at' => 'Signing time inside the signature (UTC).',
+            'signature_summary' => 'JSON: state, signer, issuer, serial, fingerprint, chain, revocation, notes (no file content).']],
+        'signing_versions' => ['Every version of a signed document: the original, then one per signature. Files are encrypted in the signed-documents area.', [
+            'file_path' => 'Logical path in the signed-documents upload area.', 'sha256' => 'SHA-256 of the plain file.', 'step_id' => 'The signature this version added (NULL for the original).']],
+        'signing_certificates' => ['Public PNPKI certificates of signatories (never a private key). Deactivated with a reason, never deleted.', [
+            'fingerprint_sha256' => 'SHA-256 fingerprint of the certificate; signatures are matched by it.', 'chain_trusted' => 'Whether it led to the installed PNPKI trust bundle when registered.']],
         'attendance_devices' => ['Registered office time clocks.', [
             'code' => 'What the clock or file is called, e.g. MEPCOM-HQ-1.', 'api_client_id' => 'The only API client allowed to send punches for it.',
             'last_seen_at' => 'When punches last arrived from it.']],

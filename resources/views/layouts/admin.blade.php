@@ -100,6 +100,15 @@
                     @endif
                 @endif
 
+                @if ($can('signing.view'))
+                    <div class="pcg-nav__section">Digital signatures</div>
+                    @include('layouts.partials.nav-link', $link('admin.signing.index', 'pen-nib', 'Signed documents', ['admin.signing.index', 'admin.signing.show', 'admin.signing.create']))
+                    @include('layouts.partials.nav-link', $link('admin.signing.verify', 'stamp', 'Check a signed file', 'admin.signing.verify*'))
+                    @if ($can('signing.certificates'))
+                        @include('layouts.partials.nav-link', $link('admin.signing.certificates', 'key', 'Signatory certificates', 'admin.signing.certificates*'))
+                    @endif
+                @endif
+
                 @if ($can('units.access'))
                     @php
                         $myUnits = \App\Support\Units\UnitAccess::memberships(session('admin_user_id') ? (int) session('admin_user_id') : null);

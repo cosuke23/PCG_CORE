@@ -97,5 +97,6 @@ class RouteServiceProvider extends ServiceProvider
         ]);
         RateLimiter::for('contact', fn (Request $request) => Limit::perMinute(5)->by('contact|' . $request->ip()));
         RateLimiter::for('public-verify', fn (Request $request) => Limit::perMinute(60)->by('verify|' . $request->ip()));
+        RateLimiter::for('public-check', fn (Request $request) => Limit::perMinute(5)->by('check|' . $request->ip()));
     }
 }
