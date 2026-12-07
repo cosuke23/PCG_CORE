@@ -222,6 +222,12 @@ return [
     // computer with their PNPKI certificate (Acrobat, Foxit, PhilSign); the HRMIS keeps the versions and
     // verifies every signature. trust_bundle: the PNPKI root and intermediate certificates from DICT
     // (PEM, installed by the server owner); without it no signer can be confirmed.
+    // Retention archives (App\Support\Archiver, pcg:archive): encrypted copies of records past their
+    // retention period. Under shared/storage/app on Hermes, so deploy/backup.sh includes them.
+    'archive' => [
+        'root' => env('PCG_ARCHIVE_ROOT', storage_path('app/private/archives')),
+    ],
+
     'signing' => [
         'root' => env('PCG_SIGNING_ROOT', storage_path('app/private/signed-documents')),
         'trust_bundle' => env('PCG_PNPKI_CA_BUNDLE', storage_path('app/private/pnpki/trust.pem')),

@@ -389,10 +389,10 @@ Route::middleware(['admin.session', 'admin.audit'])->group(function () {
     Route::get('/admin/help/{manual}', [\App\Http\Controllers\HelpController::class, 'show'])->where('manual', '[a-z-]+')->name('admin.help.show');
     Route::prefix('admin/support')->name('admin.support.')->controller(\App\Http\Controllers\SupportController::class)->group(function () {
         Route::get('/', 'index')->name('index');
-        Route::post('/', 'store')->name('store');
+        Route::post('/', 'store')->middleware('throttle:staff-writes')->name('store');
         Route::get('/report', 'report')->middleware('admin.can:support.manage')->name('report');
         Route::get('/{ticket}', 'show')->whereNumber('ticket')->name('show');
-        Route::post('/{ticket}/reply', 'reply')->whereNumber('ticket')->name('reply');
+        Route::post('/{ticket}/reply', 'reply')->whereNumber('ticket')->middleware('throttle:staff-writes')->name('reply');
         Route::post('/{ticket}/status', 'status')->whereNumber('ticket')->middleware('admin.can:support.manage')->name('status');
         Route::post('/{ticket}/assign', 'assign')->whereNumber('ticket')->middleware('admin.can:support.manage')->name('assign');
     });
@@ -452,6 +452,7 @@ Route::middleware(['admin.session', 'admin.audit'])->group(function () {
             Route::middleware('admin.can:personnel.view')->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('/{personnel}', 'show')->whereNumber('personnel')->name('show');
+                Route::get('/{personnel}/service-record', 'serviceRecord')->whereNumber('personnel')->name('service-record');
             });
             Route::middleware('admin.can:personnel.edit')->group(function () {
                 Route::get('/create', 'create')->name('create'); // new people come in through registrations
@@ -737,9 +738,9 @@ Route::middleware(['unit.session'])->group(function () {
     Route::get('/unit/help', [\App\Http\Controllers\HelpController::class, 'index'])->name('unit.help');
     Route::get('/unit/help/{manual}', [\App\Http\Controllers\HelpController::class, 'show'])->where('manual', '[a-z-]+')->name('unit.help.show');
     Route::get('/unit/support', [\App\Http\Controllers\SupportController::class, 'index'])->name('unit.support.index');
-    Route::post('/unit/support', [\App\Http\Controllers\SupportController::class, 'store'])->name('unit.support.store');
+    Route::post('/unit/support', [\App\Http\Controllers\SupportController::class, 'store'])->middleware('throttle:staff-writes')->name('unit.support.store');
     Route::get('/unit/support/{ticket}', [\App\Http\Controllers\SupportController::class, 'show'])->whereNumber('ticket')->name('unit.support.show');
-    Route::post('/unit/support/{ticket}/reply', [\App\Http\Controllers\SupportController::class, 'reply'])->whereNumber('ticket')->name('unit.support.reply');
+    Route::post('/unit/support/{ticket}/reply', [\App\Http\Controllers\SupportController::class, 'reply'])->whereNumber('ticket')->middleware('throttle:staff-writes')->name('unit.support.reply');
     Route::post('/unit/recall', [\App\Http\Controllers\RecallController::class, 'unitSend'])->middleware('throttle:member-writes')->name('unit.recall.send');
     Route::get('/unit/recall/{id}', [\App\Http\Controllers\RecallController::class, 'unitShow'])->whereNumber('id')->name('unit.recall.show');
     Route::post('/unit/recall/{id}/close', [\App\Http\Controllers\RecallController::class, 'unitClose'])->whereNumber('id')->name('unit.recall.close');

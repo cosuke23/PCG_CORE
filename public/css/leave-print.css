@@ -52,3 +52,11 @@ body { margin: 0; background: #e5e7eb; color: #111827; font-family: Inter, Arial
 .lp-table th { background: #f3f4f6; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
 .lp-table td:first-child { width: 28px; text-align: right; color: #4b5563; }
 .lp-table .lp-sign { width: 32%; height: 26px; }
+
+/* service record (admin/personnel/service-record) */
+.lp-tools span { display: inline-flex; gap: 8px; }
+.lp-sub { margin: 18px 0 6px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #0a1b3f; }
+.lp-table small { color: #4b5563; }
+@media print { .lp-sub { break-after: avoid; } .lp-table tr { break-inside: avoid; } }
+.lp-table--record td:first-child, .lp-table--record th:first-child { text-align: left; width: auto; color: inherit; }
+.lp-table--dates td:first-child { white-space: nowrap; }

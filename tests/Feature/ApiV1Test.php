@@ -70,6 +70,9 @@ class ApiV1Test extends TestCase
     {
         $this->getJson('/api/v1/personnel')->assertStatus(401);
         $this->withToken('pcgk_nope')->getJson('/api/v1/personnel')->assertStatus(401);
+        $refused = DB::table('admin_audit_logs')->where('action', 'api.refused')->where('admin_email', 'api: unknown')->get();
+        $this->assertCount(2, $refused);
+        $this->assertStringNotContainsString('pcgk_nope', $refused->pluck('details')->implode(' '));
 
         $t = $this->token(['personnel.read']);
         DB::table('api_clients')->update(['revoked_at' => now()]);

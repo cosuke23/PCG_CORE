@@ -163,9 +163,16 @@ fi
 say "7. Daily backup of ${DB_NAME} and its uploads (14 days)"
 minute=15; [[ "$INSTANCE" == "staging" ]] && minute=45   # not at the same time as the live backup
 printf '# %s\n%s 2 * * * %s %sbash %s/backup.sh >/dev/null 2>&1\n' "$MARKER" "$minute" "$DEPLOY_USER" "$INSTANCE_ENV" "$KIT_DIR" > "$CRON_FILE.new"
+# Laravel scheduler (reminders, monitor, backup check) every minute, unless the deploy account's own
+# crontab already runs it (live: installed by hand 2026-11-20); running it twice would send reminders twice.
+if crontab -l -u "$DEPLOY_USER" 2>/dev/null | grep -q "$BASE/current.*schedule:run"; then
+    ok "scheduler already in ${DEPLOY_USER}'s crontab; not added again"
+else
+    printf '* * * * * %s cd %s/current && /usr/bin/php artisan schedule:run >/dev/null 2>&1\n' "$DEPLOY_USER" "$BASE" >> "$CRON_FILE.new"
+fi
 if [[ -e "$CRON_FILE" ]] && ! ours "$CRON_FILE"; then rm -f "$CRON_FILE.new"; die "$CRON_FILE exists and was not created by this kit"; fi
 mv "$CRON_FILE.new" "$CRON_FILE"; chmod 0644 "$CRON_FILE"
-ok "$CRON_FILE (02:${minute} daily, into $BASE/backups)"
+ok "$CRON_FILE (backup 02:${minute} daily into $BASE/backups; scheduler every minute)"
 
 # ----------------------------------------------------------------- 8. own Tailscale node
 say "8. Tailscale node ${TS_HOSTNAME} (separate; existing nodes untouched)"

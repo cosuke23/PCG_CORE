@@ -151,6 +151,7 @@ class AccessControlTest extends TestCase
             ['get', '/admin/reenlistment/export'],
             ['get', '/admin/reenlistment/1'],
             ['get', '/admin/personnel/1'],
+            ['get', '/admin/personnel/1/service-record'],
             ['post', '/admin/personnel/1/assignments'],
             ['post', '/admin/organization'],
             ['post', '/admin/positions'],

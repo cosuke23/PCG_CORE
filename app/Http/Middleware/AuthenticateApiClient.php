@@ -19,6 +19,9 @@ class AuthenticateApiClient
         $request->headers->set('Accept', 'application/json'); // errors as JSON too
         $client = ApiClients::forToken($request->bearerToken());
         if (!$client) {
+            // audited without the token itself (only whether one was sent); the api limiter caps the volume
+            AdminAudit::record('api.refused', $request->path(), ['reason' => 'token', 'token_sent' => $request->bearerToken() !== null], 401, 'api: unknown');
+
             return response()->json(['error' => 'invalid_token', 'message' => 'Missing, unknown, expired or revoked API token.'], 401)
                 ->header('WWW-Authenticate', 'Bearer');
         }

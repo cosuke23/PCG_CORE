@@ -319,11 +319,16 @@ The server owner prepares the MariaDB key first (`deploy/db-encryption.sh`, `doc
 |---|---|---|
 | `pcg:assistant-purge [--apply]` | Dry run | Deletes HR assistant conversations older than `PCG_ASSISTANT_RETENTION_DAYS`. Not scheduled until the Data Protection Officer confirms the period |
 | `pcg:retention-report` | Read-only | Counts per retention rule (`PCG_RETAIN_*`) |
+| `pcg:archive` | Read-only | What is past its retention period, per archivable category |
+| `pcg:archive copy CATEGORY [--apply]` | Dry run | Encrypted copy of those records (contact_messages, leave_declined, audit_logs); the database is not changed |
+| `pcg:archive list` / `verify NAME` | Read-only | Archives made so far; decrypt and check one |
+| `pcg:archive remove NAME --approval="..." [--apply]` | Dry run | Deletes the archived rows still past their period, after verifying the archive. Back up first; needs the owner's or DPO's written approval reference |
 
 ### Data maintenance (dry run by default; back up first)
 
 | Command | What it does |
 |---|---|
+| `pcg:reconcile [--details] [--json] [--fail-on-error]` | Read-only: compares the personnel master with accounts, SOI and units and names the fix for each difference (docs/DATA_MIGRATION.md). Run before and after every import |
 | `pcg:personnel-sync [--apply]` | Copies approved registrations into the personnel master |
 | `pcg:rank-sync [--apply]` | Copies each person's master rank to their account and SOI |
 | `pcg:rename-person SERIAL ... [--apply]` | Corrects one person's name across tables |

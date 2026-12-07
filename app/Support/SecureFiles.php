@@ -47,6 +47,7 @@ class SecureFiles
             'selfies' => rtrim((string) config('pcg.selfie_dir'), '/\\'),
             'personnel-documents' => rtrim((string) config('pcg.document_root'), '/\\'),
             'signed-documents' => rtrim((string) config('pcg.signing.root'), '/\\'),
+            'archives' => rtrim((string) config('pcg.archive.root'), '/\\'),
         ];
     }
 
@@ -66,6 +67,9 @@ class SecureFiles
             foreach ($it as $file) {
                 if ($file->isLink() || !$file->isFile() || str_starts_with($file->getFilename(), '.')) {
                     continue; // temp files of an interrupted write start with a dot
+                }
+                if ($area === 'archives' && $file->getFilename() === 'manifest.json') {
+                    continue; // the archive manifest is plain on purpose: it holds no personal data (Archiver)
                 }
                 $full = str_replace('\\', '/', $file->getPathname());
                 yield [$full, $area . '/' . substr($full, strlen($base) + 1), $area];
