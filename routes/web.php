@@ -145,6 +145,14 @@ Route::middleware(['auth', 'member.device', 'member.password'])->group(function 
     Route::post('/assistant', [\App\Http\Controllers\AssistantController::class, 'ask'])->middleware('throttle:member-writes')->name('assistant.ask');
     Route::post('/assistant/{message}/escalate', [\App\Http\Controllers\AssistantController::class, 'escalate'])->whereNumber('message')->middleware('throttle:member-writes')->name('assistant.escalate');
     Route::post('/assistant/{message}/report', [\App\Http\Controllers\AssistantController::class, 'report'])->whereNumber('message')->middleware('throttle:member-writes')->name('assistant.report');
+
+    // User manual and support tickets (docs/SUPPORT_AND_TRAINING.md)
+    Route::get('/help', [\App\Http\Controllers\HelpController::class, 'index'])->name('help');
+    Route::get('/help/{manual}', [\App\Http\Controllers\HelpController::class, 'show'])->where('manual', '[a-z-]+')->name('help.show');
+    Route::get('/support', [\App\Http\Controllers\SupportController::class, 'index'])->name('support.index');
+    Route::post('/support', [\App\Http\Controllers\SupportController::class, 'store'])->middleware('throttle:member-writes')->name('support.store');
+    Route::get('/support/{ticket}', [\App\Http\Controllers\SupportController::class, 'show'])->whereNumber('ticket')->name('support.show');
+    Route::post('/support/{ticket}/reply', [\App\Http\Controllers\SupportController::class, 'reply'])->whereNumber('ticket')->middleware('throttle:member-writes')->name('support.reply');
     Route::get('/security', [\App\Http\Controllers\SecurityController::class, 'index'])->name('security');
     Route::get('/my-duties', [\App\Http\Controllers\DutyRosterController::class, 'mine'])->name('duties');
     Route::get('/recall/{id}', [\App\Http\Controllers\RecallController::class, 'member'])->whereNumber('id')->name('recall.show');
@@ -375,6 +383,34 @@ Route::middleware(['admin.session', 'admin.audit'])->group(function () {
                 Route::post('/feedback/{feedback}/review', 'review')->whereNumber('feedback')->name('review');
             });
         });
+
+    // User manuals, support tickets and HRMIS training records (docs/SUPPORT_AND_TRAINING.md)
+    Route::get('/admin/help', [\App\Http\Controllers\HelpController::class, 'index'])->name('admin.help');
+    Route::get('/admin/help/{manual}', [\App\Http\Controllers\HelpController::class, 'show'])->where('manual', '[a-z-]+')->name('admin.help.show');
+    Route::prefix('admin/support')->name('admin.support.')->controller(\App\Http\Controllers\SupportController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('/report', 'report')->middleware('admin.can:support.manage')->name('report');
+        Route::get('/{ticket}', 'show')->whereNumber('ticket')->name('show');
+        Route::post('/{ticket}/reply', 'reply')->whereNumber('ticket')->name('reply');
+        Route::post('/{ticket}/status', 'status')->whereNumber('ticket')->middleware('admin.can:support.manage')->name('status');
+        Route::post('/{ticket}/assign', 'assign')->whereNumber('ticket')->middleware('admin.can:support.manage')->name('assign');
+    });
+    Route::prefix('admin/training-records')->name('admin.training-records.')->controller(\App\Http\Controllers\TrainingRecordsController::class)->group(function () {
+        Route::middleware('admin.can:training_records.view')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/export', 'export')->name('export');
+            Route::get('/{training}', 'show')->whereNumber('training')->name('show');
+            Route::get('/{training}/print', 'print')->whereNumber('training')->name('print');
+        });
+        Route::middleware('admin.can:training_records.manage')->group(function () {
+            Route::post('/', 'store')->name('store');
+            Route::post('/{training}/status', 'status')->whereNumber('training')->name('status');
+            Route::post('/{training}/people', 'addPerson')->whereNumber('training')->name('add');
+            Route::post('/{training}/attendance', 'attendance')->whereNumber('training')->name('attendance');
+            Route::post('/{training}/people/{person}/remove', 'removePerson')->whereNumber('training')->whereNumber('person')->name('remove');
+        });
+    });
 
     // PNPKI document signing (TOR V5 1.12, owner request 2026-12-08, docs/DIGITAL_SIGNATURES.md)
     Route::prefix('admin/signing')->name('admin.signing.')
@@ -697,6 +733,13 @@ Route::middleware(['unit.session'])->group(function () {
     Route::post('/unit/roster', [\App\Http\Controllers\DutyRosterController::class, 'store'])->middleware('throttle:member-writes')->name('unit.roster.store');
     Route::post('/unit/roster/{id}/remove', [\App\Http\Controllers\DutyRosterController::class, 'destroy'])->whereNumber('id')->middleware('throttle:member-writes')->name('unit.roster.remove');
     Route::get('/unit/recall', [\App\Http\Controllers\RecallController::class, 'unitIndex'])->name('unit.recall');
+    // User manual and support tickets (docs/SUPPORT_AND_TRAINING.md)
+    Route::get('/unit/help', [\App\Http\Controllers\HelpController::class, 'index'])->name('unit.help');
+    Route::get('/unit/help/{manual}', [\App\Http\Controllers\HelpController::class, 'show'])->where('manual', '[a-z-]+')->name('unit.help.show');
+    Route::get('/unit/support', [\App\Http\Controllers\SupportController::class, 'index'])->name('unit.support.index');
+    Route::post('/unit/support', [\App\Http\Controllers\SupportController::class, 'store'])->name('unit.support.store');
+    Route::get('/unit/support/{ticket}', [\App\Http\Controllers\SupportController::class, 'show'])->whereNumber('ticket')->name('unit.support.show');
+    Route::post('/unit/support/{ticket}/reply', [\App\Http\Controllers\SupportController::class, 'reply'])->whereNumber('ticket')->name('unit.support.reply');
     Route::post('/unit/recall', [\App\Http\Controllers\RecallController::class, 'unitSend'])->middleware('throttle:member-writes')->name('unit.recall.send');
     Route::get('/unit/recall/{id}', [\App\Http\Controllers\RecallController::class, 'unitShow'])->whereNumber('id')->name('unit.recall.show');
     Route::post('/unit/recall/{id}/close', [\App\Http\Controllers\RecallController::class, 'unitClose'])->whereNumber('id')->name('unit.recall.close');

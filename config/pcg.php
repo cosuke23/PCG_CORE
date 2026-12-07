@@ -184,6 +184,19 @@ return [
     // on the HRMIS server. The optional generator is a PCG-hosted language model (OpenAI-compatible API, e.g.
     // Ollama or vLLM on a PCG machine); it is off unless its URL is set AND its host is listed in allowed_hosts
     // or is a private address. It only ever receives approved knowledge articles and the question.
+    // Support ticketing for the SLA (docs/SUPPORT_AND_TRAINING.md). The hours below are PROPOSALS
+    // until the support contract (SLA) sets them; change them here, not in code. Calendar hours.
+    'support' => [
+        'sla' => [
+            'critical' => ['label' => 'Critical: the system is down or data is at risk', 'response_hours' => (int) env('PCG_SLA_CRITICAL_RESPONSE', 2), 'resolution_hours' => (int) env('PCG_SLA_CRITICAL_RESOLUTION', 8)],
+            'high' => ['label' => 'High: a module does not work for many people', 'response_hours' => (int) env('PCG_SLA_HIGH_RESPONSE', 4), 'resolution_hours' => (int) env('PCG_SLA_HIGH_RESOLUTION', 24)],
+            'normal' => ['label' => 'Normal: one person or one page has a problem', 'response_hours' => (int) env('PCG_SLA_NORMAL_RESPONSE', 8), 'resolution_hours' => (int) env('PCG_SLA_NORMAL_RESOLUTION', 72)],
+            'low' => ['label' => 'Low: a question or a small request', 'response_hours' => (int) env('PCG_SLA_LOW_RESPONSE', 24), 'resolution_hours' => (int) env('PCG_SLA_LOW_RESOLUTION', 240)],
+        ],
+        'alert_severities' => ['critical', 'high'],   // emailed to PCG_ALERT_EMAIL / super admins when filed
+        'max_open_per_person' => (int) env('PCG_SUPPORT_MAX_OPEN', 10),
+    ],
+
     'ai' => [
         'insights' => [
             'history_months' => (int) env('PCG_INSIGHTS_HISTORY_MONTHS', 24),

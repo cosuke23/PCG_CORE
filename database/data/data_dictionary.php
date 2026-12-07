@@ -27,6 +27,7 @@ return [
             'unit_case_beneficiaries', 'unit_handoffs', 'unit_notifications', 'policy_sources', 'policy_rules', 'recruitment_cycles', 'hrpc_applicants'],
         'Document signing' => ['signing_documents', 'signing_steps', 'signing_versions', 'signing_certificates'],
         'AI analytics and HR assistant' => ['assistant_articles', 'assistant_messages', 'assistant_escalations', 'ai_feedback'],
+        'Support and HRMIS training' => ['support_tickets', 'support_ticket_events', 'system_trainings', 'system_training_attendance'],
         'Accounts, checkers and audit' => ['admin_users', 'admin_audit_logs', 'unit_users', 'api_clients', 'contact_messages', 'profiles', 'applicants'],
         'Training (MEPTDI LMS, OSAERT, tracks)' => ['courses', 'course_students', 'training_courses', 'training_applications', 'administrative_tracks',
             'operation_tracks', 'rank_equivalencies', 'osaert_trainees'],
@@ -86,6 +87,11 @@ return [
         ['signing_versions', 'document_id', 'signing_documents', 'id'],
         ['signing_versions', 'step_id', 'signing_steps', 'id'],
         ['signing_certificates', 'personnel_id', 'personnel', 'id'],
+        ['support_ticket_events', 'ticket_id', 'support_tickets', 'id'],
+        ['support_tickets', 'assigned_to', 'admin_users', 'id'],
+        ['system_trainings', 'org_unit_id', 'org_units', 'id'],
+        ['system_training_attendance', 'training_id', 'system_trainings', 'id'],
+        ['system_training_attendance', 'serial_number', 'personnel', 'serial_number'],
     ],
 
     'tables' => [
@@ -217,6 +223,18 @@ return [
             'serial_number' => 'The member (from their account, for OrgScope).', 'status' => 'open | answered.']],
         'ai_feedback' => ['Reports of questionable AI outputs (insights cards, assistant answers) and their review.', [
             'source' => 'insights | assistant.', 'reference' => 'Card key (with unit) or assistant_messages.id.', 'reporter' => '"admin: id" or "member: id".']],
+        'support_tickets' => ['Support tickets for the SLA, filed by members, unit checkers and admins (docs/SUPPORT_AND_TRAINING.md). Never deleted.', [
+            'reference' => 'HD-<year>-<number>, shown to the person who filed it.', 'requester_type' => 'member (users.id) | unit (unit_users.id) | admin (admin_users.id).',
+            'severity' => 'critical | high | normal | low (sets the due times from config pcg.support.sla).', 'status' => 'open | acknowledged | in_progress | resolved | closed.',
+            'response_due_at' => 'Set when filed; met when responded_at is not later.', 'resolution_due_at' => 'Set when filed; met when resolved_at is not later.',
+            'reopened_count' => 'Times it went back to in_progress after resolved or closed.']],
+        'support_ticket_events' => ['Append-only history of each ticket: filing, replies, internal notes, status changes, assignments.', [
+            'kind' => 'created | reply | note | status | assigned.', 'internal' => 'Seen only by support staff (support.manage).']],
+        'system_trainings' => ['Training sessions on using the HRMIS (TOR user training program).', [
+            'audience' => 'member | unit_checker | hr_admin | adjutant | functional_units | super_admin | trainers | all (App\Support\SystemTraining).', 'org_unit_id' => 'Unit holding it (OrgScope); null = all units.',
+            'status' => 'planned | held | cancelled (cancel_reason required).']],
+        'system_training_attendance' => ['Participants of each HRMIS training session and whether they attended.', [
+            'serial_number' => 'Personnel serial; null for a guest (participant_name and unit typed in).', 'attended' => 'Ticked after the session.']],
         'attendance_devices' => ['Registered office time clocks.', [
             'code' => 'What the clock or file is called, e.g. MEPCOM-HQ-1.', 'api_client_id' => 'The only API client allowed to send punches for it.',
             'last_seen_at' => 'When punches last arrived from it.']],

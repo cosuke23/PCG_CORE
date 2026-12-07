@@ -18,7 +18,7 @@ return [
             'title' => 'How to file a leave request',
             'hints' => "apply for leave\nfile leave\nrequest leave\nmag-leave\npaano mag file ng leave\nleave application",
             'section' => 'Leave page',
-            'body' => "Open Leave. On the calendar, click the first day of your leave and then the last day. Choose the type of leave and write the reason, then send the request.\n"
+            'body' => "Open Leave. On the calendar, click the first day of your leave and then the last day. Choose the type of leave, add a reason if you want to, then send the request.\n"
                 . "Your unit checker decides it. You get a notification when it is decided. Some leave types need enough credits: the page tells you if you do not have enough.\n"
                 . "The number of days allowed for each type comes from the PCG directive. Ask HR if you are unsure which type applies.",
             'route' => 'leave.index', 'link' => 'Open Leave',
@@ -35,18 +35,18 @@ return [
             'title' => 'Uploading your required documents',
             'hints' => "upload documents\nrequired documents\nnbi clearance\nombudsman clearance\nsandiganbayan clearance\nwhy can't i upload\ndocuments locked",
             'section' => 'Required documents page',
-            'body' => "Open Upload documents. Choose each file and press Save and upload.\n"
+            'body' => "Open Required documents. Choose each file and press Save and upload.\n"
                 . "While your unit checker is reviewing your record, everything on the page is locked. After the review, accepted documents stay locked; only returned items, empty boxes and clearances past their valid-until date open again.\n"
                 . "An NBI, Ombudsman or Sandiganbayan clearance needs its valid-until date, which must be today or later. Returned items show the checker's comment.",
-            'route' => 'upload.documents', 'link' => 'Open Upload documents',
+            'route' => 'upload.documents', 'link' => 'Open Required documents',
         ],
         'files_201' => [
             'title' => 'Uploading your 201 file',
             'hints' => "201 file\nupload 201\n201 sections",
-            'section' => '201 file page',
-            'body' => "Open 201 file. It has 11 sections. Upload the file for each section and press Upload.\n"
+            'section' => '201 files page',
+            'body' => "Open 201 files. It has 11 sections. Choose the file for each section and press Upload files.\n"
                 . "The same rules as the required documents apply: while it waits for review everything is locked; after review only returned and empty sections open; every new upload goes back for review.",
-            'route' => 'upload.201', 'link' => 'Open 201 file',
+            'route' => 'upload.201', 'link' => 'Open 201 files',
         ],
         'soi' => [
             'title' => 'Filling in and submitting your SOI',
@@ -67,9 +67,9 @@ return [
         'security' => [
             'title' => 'Sign-in code and your devices',
             'hints' => "sign in code\ntwo step\notp\ndevices\nsign out other devices\nsecurity",
-            'section' => 'Security page',
-            'body' => "On Security you can turn on an emailed sign-in code, so a code is needed after your password. You can also see the devices signed in to your account and sign the others out.",
-            'route' => 'security', 'link' => 'Open Security',
+            'section' => 'Sign-in and devices page',
+            'body' => "On Sign-in and devices you can turn on an emailed sign-in code, so a code is needed after your password. You can also see the devices signed in to your account and sign the others out.",
+            'route' => 'security', 'link' => 'Open Sign-in and devices',
         ],
         'certificates' => [
             'title' => 'Requesting a certificate of service or assignment',
@@ -88,9 +88,9 @@ return [
         'mobile_app' => [
             'title' => 'The Android app',
             'hints' => "android app\nmobile app\ndownload app\napk",
-            'section' => 'Mobile app page',
-            'body' => "The MEPCOM HRMIS Android app opens your member pages and shows notifications. It can be downloaded from the Mobile app page once your SOI is submitted.",
-            'route' => 'mobile.app', 'link' => 'Open Mobile app',
+            'section' => 'Android app page',
+            'body' => "The PCG HRMIS Android app opens your member pages and shows notifications. You can download it from the Android app page once your SOI is submitted.",
+            'route' => 'mobile.app', 'link' => 'Open Android app',
         ],
         'duties' => [
             'title' => 'Your duty schedule',

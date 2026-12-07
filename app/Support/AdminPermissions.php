@@ -44,6 +44,11 @@ class AdminPermissions
         'insights.view'        => ['super_admin', 'hr_admin', 'records_approver', 'auditor'],
         'assistant.manage'     => ['super_admin', 'hr_admin'],   // articles (approval by another person), escalations
         'ai.oversight'         => ['super_admin', 'auditor'],    // reported outputs, model disclosure, question log
+        // Support ticketing and HRMIS user training records (docs/SUPPORT_AND_TRAINING.md). Every admin files and
+        // follows their own tickets; support.manage sees the whole queue and the SLA report.
+        'support.manage'       => ['super_admin'],
+        'training_records.view'   => ['super_admin', 'hr_admin', 'auditor'],
+        'training_records.manage' => ['super_admin', 'hr_admin'],
         // PNPKI document signing (TOR V5 1.12, docs/DIGITAL_SIGNATURES.md): see and check signed documents,
         // run documents round their signatories, register signatories' public certificates
         'signing.view'         => ['super_admin', 'hr_admin', 'records_approver', 'auditor'],

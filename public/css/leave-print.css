@@ -45,3 +45,10 @@ body { margin: 0; background: #e5e7eb; color: #111827; font-family: Inter, Arial
 .sc-qr { align-items: center; }
 .sc-qr [data-pcg-qr] { width: 120px; height: 120px; margin: 0 auto 6px; }
 .sc-qr [data-pcg-qr] img, .sc-qr [data-pcg-qr] canvas { width: 120px !important; height: 120px !important; }
+
+/* Attendance sheets (admin/training-records/print) */
+.lp-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 18px; }
+.lp-table th, .lp-table td { border: 1px solid #9ca3af; padding: 6px 8px; text-align: left; }
+.lp-table th { background: #f3f4f6; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.lp-table td:first-child { width: 28px; text-align: right; color: #4b5563; }
+.lp-table .lp-sign { width: 32%; height: 26px; }
