@@ -15,6 +15,8 @@ const { execFileSync } = require('child_process');
 const OUT = path.resolve(process.argv[2] || 'walkthrough-out');
 const DIR = path.join(OUT, 'video');
 const T = JSON.parse(fs.readFileSync(path.join(DIR, 'timeline.json'), 'utf8'));
+// per-role films (film.js) bring their own titles and file names in video/film.json
+const FILM = fs.existsSync(path.join(DIR, 'film.json')) ? JSON.parse(fs.readFileSync(path.join(DIR, 'film.json'), 'utf8')) : null;
 const WORK = path.join(DIR, 'parts');
 fs.rmSync(WORK, { recursive: true, force: true });
 fs.mkdirSync(WORK, { recursive: true });
@@ -90,7 +92,8 @@ const cardSeconds = (key, min) => Math.max(min, voiceSeconds(key) + 1.3);
 const add = (file, label) => { const d = duration(file); if (label) chapters.push({ start: clock, title: label }); files.push(file); clock += d; };
 
 const open = path.join(WORK, `p${String(n++).padStart(3, '0')}.mp4`);
-card(open, 'PCG HRMIS end-to-end walkthrough', 'From the landing page and registration to review, approval and re-enlistment', 'MEPCOM HRMIS · development copy with sample data', cardSeconds('intro', 4.5));
+card(open, FILM ? FILM.title : 'PCG HRMIS end-to-end walkthrough', FILM ? FILM.subtitle : 'From the landing page and registration to review, approval and re-enlistment',
+  FILM ? FILM.note : 'MEPCOM HRMIS · development copy with sample data', cardSeconds('intro', 4.5));
 speak('intro', clock + 0.5);
 add(open, 'Introduction');
 
@@ -116,7 +119,7 @@ for (const it of items) {
 }
 
 const close = path.join(WORK, `p${String(n++).padStart(3, '0')}.mp4`);
-card(close, 'End of the walkthrough', 'Every step above was performed live in the HRMIS, nothing was staged', 'MEPCOM HRMIS', cardSeconds('outro', 4));
+card(close, FILM ? FILM.outroTitle : 'End of the walkthrough', FILM ? FILM.outroSub : 'Every step above was performed live in the HRMIS, nothing was staged', 'MEPCOM HRMIS', cardSeconds('outro', 4));
 speak('outro', clock + 0.5);
 add(close, 'End');
 
@@ -124,11 +127,11 @@ add(close, 'End');
 const list = path.join(WORK, 'list.txt');
 fs.writeFileSync(list, files.map(f => `file '${f}'`).join('\n'));
 const meta = path.join(WORK, 'chapters.ffmeta');
-fs.writeFileSync(meta, ';FFMETADATA1\ntitle=PCG HRMIS end-to-end walkthrough\n' + chapters.map((c, i) => {
+fs.writeFileSync(meta, ';FFMETADATA1\ntitle=' + (FILM ? FILM.title : 'PCG HRMIS end-to-end walkthrough').replace(/[=;#\\\n]/g, ' ') + '\n' + chapters.map((c, i) => {
   const end = i + 1 < chapters.length ? chapters[i + 1].start : clock;
   return `[CHAPTER]\nTIMEBASE=1/1000\nSTART=${Math.round(c.start * 1000)}\nEND=${Math.round(end * 1000)}\ntitle=${c.title.replace(/[=;#\\\n]/g, ' ')}`;
 }).join('\n') + '\n');
-const final = path.join(OUT, 'PCG_HRMIS_End_to_End_Walkthrough.mp4');
+const final = path.join(OUT, FILM ? FILM.file : 'PCG_HRMIS_End_to_End_Walkthrough.mp4');
 const silent = VOICE ? path.join(WORK, 'silent.mp4') : final;
 ff(['-f', 'concat', '-safe', '0', '-i', list, '-i', meta, '-map_metadata', '1', '-map_chapters', '1', '-c', 'copy', '-movflags', '+faststart', silent]);
 if (VOICE) {
@@ -142,5 +145,5 @@ if (VOICE) {
 
 const mmss = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const txt = chapters.map(c => `${mmss(c.start)}  ${c.title}`).join('\n') + `\n\nLength ${mmss(clock)}\n`;
-fs.writeFileSync(path.join(OUT, 'PCG_HRMIS_Walkthrough_chapters.txt'), txt);
+fs.writeFileSync(path.join(OUT, FILM ? FILM.chapters : 'PCG_HRMIS_Walkthrough_chapters.txt'), txt);
 console.log(final + '\n' + txt);
