@@ -91,6 +91,15 @@
                     @include('layouts.partials.nav-link', $link('admin.deployments', 'ship', 'Deployments', 'admin.deployments*'))
                 @endif
 
+                @if ($can('attendance.view'))
+                    <div class="pcg-nav__section">NUP attendance</div>
+                    @include('layouts.partials.nav-link', $link('admin.attendance.index', 'fingerprint', 'Daily attendance', 'admin.attendance.index'))
+                    @include('layouts.partials.nav-link', $link('admin.attendance.report', 'clipboard-user', 'Attendance report', 'admin.attendance.report'))
+                    @if ($can('attendance.manage'))
+                        @include('layouts.partials.nav-link', $link('admin.attendance.setup', 'user-clock', 'Enrolment and time clocks', 'admin.attendance.setup'))
+                    @endif
+                @endif
+
                 @if ($can('units.access'))
                     @php
                         $myUnits = \App\Support\Units\UnitAccess::memberships(session('admin_user_id') ? (int) session('admin_user_id') : null);

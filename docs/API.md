@@ -7,8 +7,10 @@ and position data from the HRMIS, so nobody has to type it twice. The full contr
 
 ## Rules
 
-- **Read-only.** No system can change HRMIS records through the API. Changes keep going
-  through the HRMIS pages, with their reviews and audit.
+- **Read-only, with one exception.** No system can change HRMIS records through the API.
+  Changes keep going through the HRMIS pages, with their reviews and audit. The exception is
+  NUP attendance: a registered time clock may *send* punches (`attendance.write`, below), which
+  only add raw punches; it cannot read anything or change any record.
 - **One token per system.** A super admin creates it at *Admin console › Security › API clients*,
   with only the scopes the system needs, optionally one unit (and the units under it), fixed
   addresses and an expiry date. The token is shown once; the HRMIS keeps only its SHA-256.
@@ -30,6 +32,7 @@ and position data from the HRMIS, so nobody has to type it twice. The full contr
 | `personnel.read` | `GET /api/v1/personnel/{serial}` | The same plus assignment, promotion and position history and any separation |
 | `positions.read` | `GET /api/v1/positions` | Positions from the table of organization with the current holder; filters `unit`, `show=all\|vacant\|filled` |
 | `positions.read` | `GET /api/v1/complement` | Authorized, filled, vacant and actual strength per unit |
+| `attendance.write` | `POST /api/v1/attendance/punches` | Adds time clock punches for enrolled NUP; only for the time clock that names this client (docs/NUP_ATTENDANCE.md). Returns accepted, duplicates and rejected lines |
 
 ## Example
 
@@ -48,6 +51,7 @@ page by page, then reads `/api/v1/personnel/{serial}` for the people it needs in
 | 403 | `insufficient_scope` | The token does not have the scope of that endpoint |
 | 403 | `address_not_allowed` | The token is limited to other addresses |
 | 404 | | Unknown serial number or unit, or outside the token's unit |
+| 422 | `unknown_device` | (attendance) No active time clock with that code is set to this client |
 | 422 | | A parameter is not valid (`errors` lists them) |
 | 429 | | Too many requests; wait the seconds in `Retry-After` |
 

@@ -40,6 +40,8 @@ class AdminPermissions
         'soi.reopen'           => ['super_admin', 'hr_admin', 'adjutant'],
         // Leave (owner request 2026-11-20): see requests and the calendar, decide requests, manage credits
         // (the Adjutant too, for the members of their command/unit: owner request 2026-11-20)
+        'attendance.view'      => ['super_admin', 'hr_admin', 'auditor'],
+        'attendance.manage'    => ['super_admin', 'hr_admin'],
         'leave.view'           => ['super_admin', 'hr_admin', 'auditor', 'adjutant'],
         'leave.approve'        => ['super_admin', 'hr_admin', 'adjutant'],
         'leave.credits'        => ['super_admin', 'hr_admin', 'adjutant'],

@@ -39,7 +39,7 @@ class AuthenticateApiClient
         ApiClients::touch($client);
 
         $response = $next($request);
-        AdminAudit::record('api.read', $request->path(), ['client_id' => $client->id, 'scope' => $scope,
+        AdminAudit::record($request->isMethod('GET') ? 'api.read' : 'api.write', $request->path(), ['client_id' => $client->id, 'scope' => $scope,
             'query' => array_keys($request->query())], $response->getStatusCode(), $actor);
 
         return $response->header('Cache-Control', 'no-store');

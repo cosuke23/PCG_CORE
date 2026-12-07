@@ -17,6 +17,7 @@ class ApiClients
         'org.read' => 'Organization units',
         'personnel.read' => 'Personnel: serial number, name, rank, status, unit, assignment, promotion and position history',
         'positions.read' => 'Positions, holders and the unit complement',
+        'attendance.write' => 'Send NUP attendance punches from a registered time clock (no reading)',
     ];
 
     public static function ready(): bool

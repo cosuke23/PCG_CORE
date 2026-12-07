@@ -29,6 +29,11 @@ Route::prefix('v1')->name('api.v1.')->controller(\App\Http\Controllers\Api\V1Con
     Route::get('/complement', 'complement')->middleware('api.client:positions.read')->name('complement');
 });
 
+// NUP attendance punches from time clocks or their middleware (docs/NUP_ATTENDANCE.md): the
+// client must be the one set on the device at /admin/attendance/setup; idempotent per punch.
+Route::post('/v1/attendance/punches', [\App\Http\Controllers\Api\AttendancePushController::class, 'store'])
+    ->middleware('api.client:attendance.write')->name('api.v1.attendance.punches');
+
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });

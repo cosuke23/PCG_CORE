@@ -164,6 +164,22 @@ return [
         'version' => env('PCG_ANDROID_APK_VERSION', ''),
     ],
 
+    // NUP attendance (App\Support\Attendance, docs/NUP_ATTENDANCE.md). Office hours are defaults until
+    // the PCG / CSC directive on NUP working hours is supplied; holidays come from 'leave.holidays'.
+    'attendance' => [
+        'work_start' => env('PCG_ATTENDANCE_START', '08:00'),
+        'work_end' => env('PCG_ATTENDANCE_END', '17:00'),
+        // lunch break, not counted as time worked
+        'break_start' => env('PCG_ATTENDANCE_BREAK_START', '12:00'),
+        'break_end' => env('PCG_ATTENDANCE_BREAK_END', '13:00'),
+        // minutes after work_start before a time-in counts as late
+        'grace_minutes' => (int) env('PCG_ATTENDANCE_GRACE', 0),
+        // working days, ISO numbers (1 = Monday ... 7 = Sunday)
+        'work_days' => array_map('intval', array_filter(explode(',', (string) env('PCG_ATTENDANCE_DAYS', '1,2,3,4,5')))),
+        // punches pushed or imported more than this many days old are refused (late uploads of old device logs: raise it)
+        'max_age_days' => (int) env('PCG_ATTENDANCE_MAX_AGE_DAYS', 400),
+    ],
+
     // Leave module (App\Support\LeaveTypes, LeaveCredits, LeaveCalendar). Defaults until the PCG
     // leave directive is supplied; set the directive's numbers here or in .env.
     'leave' => [
