@@ -14,7 +14,7 @@ ours "$NGINX_CONF" || die "$NGINX_CONF is missing or not created by this kit; ru
 ours "$FPM_CONF"   || die "$FPM_CONF is missing or not created by this kit; run server-setup.sh first"
 
 stamp="$(date +%Y%m%d-%H%M%S)"
-keep="/root/mepcom-hrmis-webconfig-$stamp"
+keep="/root/${APP}-webconfig-$stamp"
 install -d -m 0700 "$keep"
 cp -p "$NGINX_CONF" "$FPM_CONF" "$keep/"
 ok "previous files saved in $keep"
@@ -36,11 +36,12 @@ swap_in() {
 }
 
 say "PHP-FPM pool ${FPM_POOL}"
-swap_in "$HERE/php-fpm/mepcom-hrmis.conf" "$FPM_CONF" "php-fpm -t" php-fpm
+fpm_new="$(mktemp)"; render "$HERE/php-fpm/mepcom-hrmis.conf" > "$fpm_new"
+swap_in "$fpm_new" "$FPM_CONF" "php-fpm -t" php-fpm
 
 say "nginx site on 127.0.0.1:${PORT}"
-tmp="$(mktemp)"; trap 'rm -f "$tmp"' EXIT
-sed -e "s|@PORT@|${PORT}|g" -e "s|@BASE@|${BASE}|g" "$HERE/nginx/mepcom-hrmis.conf.template" > "$tmp"
+tmp="$(mktemp)"; trap 'rm -f "$tmp" "$fpm_new"' EXIT
+render_nginx > "$tmp"
 swap_in "$tmp" "$NGINX_CONF" "nginx -t" nginx
 
 say "Check"
@@ -50,5 +51,5 @@ for path in / /login /admin/login; do
     [[ "$code" == "200" ]] && ok "$path HTTP $code" || bad "$path HTTP $code"
 done
 echo
-echo "Done. Compare the other apps with:  sudo bash $HERE/verify.sh"
+echo "Done. Compare the other apps with:  sudo ${INSTANCE_ENV}bash $HERE/verify.sh"
 echo "Undo:  sudo cp $keep/$(basename "$NGINX_CONF") $NGINX_CONF && sudo cp $keep/$(basename "$FPM_CONF") $FPM_CONF && sudo nginx -t && sudo systemctl reload nginx php-fpm"

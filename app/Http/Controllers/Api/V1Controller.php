@@ -66,7 +66,7 @@ class V1Controller extends Controller
         $unitIds = $this->unitFilter($request, $f['unit'] ?? null);
 
         $q = Personnel::query()->with(['rank', 'currentAssignment.orgUnit'])
-            ->when($unitIds !== null, fn ($q) => $q->whereHas('currentAssignment', fn ($a) => $a->whereIn('org_unit_id', $unitIds ?: [0])))
+            ->when($unitIds !== null, fn ($q) => $q->whereHas('openAssignment', fn ($a) => $a->whereIn('org_unit_id', $unitIds ?: [0])))
             ->when(!empty($f['status']), fn ($q) => $q->whereRaw('lower(service_status) = ?', [strtolower($f['status'])]))
             ->when(!empty($f['classification']), fn ($q) => $q->where('classification', $f['classification']))
             ->when(!empty($f['updated_since']), fn ($q) => $q->where('updated_at', '>=', $f['updated_since']))

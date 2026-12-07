@@ -41,7 +41,7 @@ class PersonnelController extends Controller
         }
         if (!empty($filters['unit']) && $this->scope->canUseUnit((int) $filters['unit']) && ($unit = OrgUnit::find($filters['unit']))) {
             $ids = $unit->subtreeIds();
-            $query->whereHas('currentAssignment', fn ($a) => $a->whereIn('org_unit_id', $ids));
+            $query->whereHas('openAssignment', fn ($a) => $a->whereIn('org_unit_id', $ids));
         }
         if (!empty($filters['classification'])) {
             $query->where('classification', $filters['classification']);
@@ -53,7 +53,7 @@ class PersonnelController extends Controller
             $query->where(fn ($w) => $w->whereNull('rank_id')->orWhereNull('date_of_birth')->orWhereNull('date_entered_service'));
         }
         if (!empty($filters['unassigned']) && $this->scope->isOrgWide()) {
-            $query->whereDoesntHave('currentAssignment');
+            $query->whereDoesntHave('openAssignment');
         }
 
         return view('admin.personnel.index', [
@@ -62,7 +62,7 @@ class PersonnelController extends Controller
             'filters' => $filters,
             'scopeUnit' => $this->scope->scopeUnit(),
             'orgWide' => $this->scope->isOrgWide(),
-            'unassignedCount' => $this->scope->isOrgWide() ? Personnel::whereDoesntHave('currentAssignment')->count() : null,
+            'unassignedCount' => $this->scope->isOrgWide() ? Personnel::whereDoesntHave('openAssignment')->count() : null,
         ]);
     }
 

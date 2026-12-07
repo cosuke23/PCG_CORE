@@ -5,6 +5,8 @@
 #     sudo bash ~/mepcom-hrmis-deploy/server-setup.sh    (this script)
 # Options: PORT=8010 (127.0.0.1 only)  PUBLIC=1 (Tailscale Funnel; default is
 # Serve = tailnet only)  DEPLOY_USER=coastguard-admin
+# Staging copy (separate everything, sample data only, never public):
+#     sudo INSTANCE=staging bash ~/mepcom-hrmis-deploy/server-setup.sh
 #
 # Isolation guarantees (enforced below, see deploy/README.md):
 #   - creates only things named mepcom / mepcom-hrmis / mepcom_hrmis;
@@ -23,7 +25,7 @@ umask 022
 export PATH=/usr/local/sbin:/usr/local/bin:$PATH   # composer lives in /usr/local/bin
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$HERE/config.sh"; . "$HERE/lib.sh"
-LOG=/var/log/mepcom-hrmis-setup-$(date +%Y%m%d-%H%M%S).log
+LOG=/var/log/${APP}-setup-$(date +%Y%m%d-%H%M%S).log
 exec > >(tee -a "$LOG") 2>&1
 trap 'echo; echo "!! STOPPED at line $LINENO: $BASH_COMMAND"; echo "!! Log: $LOG"; echo "!! Nothing outside MEPCOM HRMIS was changed; see deploy/README.md (Undo) to remove its pieces."' ERR
 
@@ -37,15 +39,16 @@ install_ours() {
 }
 
 [[ $EUID -eq 0 ]] || die "run with sudo"
+[[ "$INSTANCE" == "staging" && "${PUBLIC:-0}" == "1" ]] && die "the staging copy is never published (PUBLIC=1 is for the live site only)"
 
 # ----------------------------------------------------------------- 0. checks
 say "0. Preflight (read-only)"
-bash "$HERE/preflight.sh" || die "preflight found problems (listed above). Nothing was changed."
+INSTANCE="$INSTANCE" bash "$HERE/preflight.sh" || die "preflight found problems (listed above). Nothing was changed."
 [[ -f "$BASE/shared/PORT" ]] && PORT="$(cat "$BASE/shared/PORT")"   # a re-run keeps the original port
 
 # ----------------------------------------------------------------- 1. safety backups
 say "1. Safety backups of everything that already exists"
-BK="/root/mepcom-hrmis-predeploy-$(date +%Y%m%d-%H%M%S)"
+BK="/root/${APP}-predeploy-$(date +%Y%m%d-%H%M%S)"
 install -d -m 0700 "$BK"
 mysqldump --all-databases --single-transaction --routines --events --triggers 2>/dev/null | gzip > "$BK/all-databases.sql.gz"
 tar -czf "$BK/configs.tar.gz" /etc/nginx /etc/php-fpm.d /etc/php-fpm.conf /etc/php.ini /etc/sudoers.d 2>/dev/null || true
@@ -113,13 +116,20 @@ SQL
         -e "s|@DB_USER@|${DB_USER}|" -e "s|@BASE@|${BASE}|g" -e "s|@APP_URL@|https://${TS_HOSTNAME}.invalid|" \
         "$HERE/env.production.template" > "$ENV_FILE"
     unset db_pass app_key
+    if [[ "$INSTANCE" == "staging" ]]; then
+        # staging: sample data only; emails go to storage/logs/mail-*.log, never to people;
+        # authenticator app for the admin second step (no mail needed)
+        sed -i -e 's|^APP_ENV=.*|APP_ENV=staging|' -e 's|^MAIL_MAILER=.*|MAIL_MAILER=log|' "$ENV_FILE"
+        printf '\n# Staging copy (deploy/README.md, Staging)\nMAIL_LOG_CHANNEL=mail\nPCG_ADMIN_2FA=totp\n' >> "$ENV_FILE"
+    fi
     chown "$DEPLOY_USER:$APP_USER" "$ENV_FILE"; chmod 0640 "$ENV_FILE"; restorecon "$ENV_FILE"
     ok "created database ${DB_NAME}, user ${DB_USER}@localhost (max ${DB_MAX_CONNECTIONS} connections) and $ENV_FILE"
 fi
 
 # ----------------------------------------------------------------- 4. PHP-FPM pool
 say "4. PHP-FPM pool ${FPM_POOL} (runs as ${APP_USER}; shared php.ini untouched)"
-install_ours "$HERE/php-fpm/mepcom-hrmis.conf" "$FPM_CONF"
+tmp="$(mktemp)"; render "$HERE/php-fpm/mepcom-hrmis.conf" > "$tmp"
+install_ours "$tmp" "$FPM_CONF"; rm -f "$tmp"
 if ! php-fpm -t >/dev/null 2>&1; then
     rm -f "$FPM_CONF"; php-fpm -t || true
     die "php-fpm config test failed; the new pool file was removed and php-fpm was NOT reloaded"
@@ -129,7 +139,7 @@ ok "pool ${FPM_POOL} added (graceful reload; other pools keep serving)"
 
 # ----------------------------------------------------------------- 5. nginx site
 say "5. nginx site on 127.0.0.1:${PORT} (own file; nginx.conf and other sites untouched)"
-tmp="$(mktemp)"; sed -e "s|@PORT@|${PORT}|g" -e "s|@BASE@|${BASE}|g" "$HERE/nginx/mepcom-hrmis.conf.template" > "$tmp"
+tmp="$(mktemp)"; render_nginx > "$tmp"
 install_ours "$tmp" "$NGINX_CONF"; rm -f "$tmp"
 if ! nginx -t >/dev/null 2>&1; then
     rm -f "$NGINX_CONF"; nginx -t || true
@@ -151,14 +161,16 @@ fi
 
 # ----------------------------------------------------------------- 7. daily backup
 say "7. Daily backup of ${DB_NAME} and its uploads (14 days)"
-printf '# %s\n15 2 * * * %s bash %s/backup.sh >/dev/null 2>&1\n' "$MARKER" "$DEPLOY_USER" "/home/$DEPLOY_USER/mepcom-hrmis-deploy" > "$CRON_FILE.new"
+minute=15; [[ "$INSTANCE" == "staging" ]] && minute=45   # not at the same time as the live backup
+printf '# %s\n%s 2 * * * %s %sbash %s/backup.sh >/dev/null 2>&1\n' "$MARKER" "$minute" "$DEPLOY_USER" "$INSTANCE_ENV" "$KIT_DIR" > "$CRON_FILE.new"
 if [[ -e "$CRON_FILE" ]] && ! ours "$CRON_FILE"; then rm -f "$CRON_FILE.new"; die "$CRON_FILE exists and was not created by this kit"; fi
 mv "$CRON_FILE.new" "$CRON_FILE"; chmod 0644 "$CRON_FILE"
-ok "$CRON_FILE (02:15 daily, into $BASE/backups)"
+ok "$CRON_FILE (02:${minute} daily, into $BASE/backups)"
 
 # ----------------------------------------------------------------- 8. own Tailscale node
 say "8. Tailscale node ${TS_HOSTNAME} (separate; existing nodes untouched)"
-install_ours "$HERE/systemd/tailscaled-mepcom.service" "/etc/systemd/system/$TS_UNIT"
+tmp="$(mktemp)"; render "$HERE/systemd/tailscaled-mepcom.service" > "$tmp"
+install_ours "$tmp" "/etc/systemd/system/$TS_UNIT"; rm -f "$tmp"
 systemctl daemon-reload
 systemctl enable --now "$TS_UNIT"
 for _ in $(seq 1 20); do [[ -S "$TS_SOCK" ]] && break; sleep 1; done
@@ -181,13 +193,18 @@ ok "https://${dns} - ${mode}"
 
 # ----------------------------------------------------------------- 9. compare
 say "9. Other apps: before vs now"
-bash "$HERE/verify.sh" || true   # the app itself answers only after the first release
+INSTANCE="$INSTANCE" bash "$HERE/verify.sh" || true   # the app itself answers only after the first release
 
 say "Setup complete"
 echo "  Address:  https://${dns} (${mode})"
 echo "  Log:      $LOG"
 echo "  Backups:  $BK"
 echo "  Next (see deploy/README.md):"
-echo "    1. optional: import your data into the EMPTY database:  sudo bash ~/mepcom-hrmis-deploy/import-database.sh ~/pcg_core.sql"
-echo "    2. from the PC:  powershell -ExecutionPolicy Bypass -File deploy\\deploy.ps1 -Migrate"
-echo "    3. on the server: cd $BASE/current && php artisan pcg:create-admin"
+if [[ "$INSTANCE" == "staging" ]]; then
+    echo "    1. from the PC:  powershell -ExecutionPolicy Bypass -File deploy\\deploy.ps1 -Instance staging -Migrate"
+    echo "    2. on the server: cd $BASE/current && php artisan pcg:file-keys init && php artisan pcg:dev-seed   (sample data only)"
+else
+    echo "    1. optional: import your data into the EMPTY database:  sudo bash ~/mepcom-hrmis-deploy/import-database.sh ~/pcg_core.sql"
+    echo "    2. from the PC:  powershell -ExecutionPolicy Bypass -File deploy\\deploy.ps1 -Migrate"
+    echo "    3. on the server: cd $BASE/current && php artisan pcg:create-admin"
+fi

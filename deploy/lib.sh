@@ -58,3 +58,21 @@ take_snapshot() { # take_snapshot <label> -> prints file path
     ln -sfn "$file" "$SNAP_DIR/$1-latest.txt"
     echo "$file"
 }
+
+# render <kit file>: the file with this instance's names. The kit files carry the
+# live names, so for INSTANCE=live the output is the file unchanged.
+render() {
+    sed -e "s|/srv/mepcom-hrmis/|${BASE}/|g" \
+        -e "s|/run/php-fpm/mepcom-hrmis\.sock|${FPM_SOCK}|g" \
+        -e "s|mepcom-hrmis-error\.log|${APP}-error.log|g" \
+        -e "s|zone=mepcom_hrmis_|zone=${NGINX_ZONE}_|g" \
+        -e "s|limit_conn mepcom_hrmis_|limit_conn ${NGINX_ZONE}_|g" \
+        -e "s|^\[mepcom-hrmis\]\$|[${FPM_POOL}]|" \
+        -e "s|^user = mepcom\$|user = ${APP_USER}|; s|^group = mepcom\$|group = ${APP_USER}|" \
+        "$1" | sed -E "s#tailscale-mepcom([/ ]|\$)#${TS_NAME}\1#g"
+}
+
+# render_nginx: the nginx site for this instance (port and folder filled in)
+render_nginx() {
+    sed -e "s|@PORT@|${PORT}|g" -e "s|@BASE@|${BASE}|g" "$HERE/nginx/mepcom-hrmis.conf.template" | render /dev/stdin
+}

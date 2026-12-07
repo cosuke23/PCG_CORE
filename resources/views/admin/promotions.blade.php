@@ -41,7 +41,7 @@
                 <table class="pcg-table">
                     <thead><tr><th scope="col">Member</th><th scope="col">Rank</th><th scope="col">Unit</th><th scope="col">Date of rank</th><th scope="col" class="lcr-num">In grade</th><th scope="col">Eligible from</th><th scope="col">State</th></tr></thead>
                     <tbody>
-                        @foreach ($shown as $r)
+                        @foreach ($shown->take($pageLimit) as $r)
                             <tr>
                                 <td><a href="{{ route('admin.personnel.show', $r->id) }}"><strong>{{ $r->name }}</strong></a><br><span class="pcg-mono">{{ $r->serial_number }}</span></td>
                                 <td>{{ $r->rank }}@if ($r->next) <span class="lc-muted">→ {{ $r->next }}</span>@endif</td>
@@ -57,6 +57,9 @@
                         @endforeach
                     </tbody>
                 </table>
+                @if ($shown->count() > $pageLimit)
+                    <p class="lc-muted">Showing the first {{ number_format($pageLimit) }} of {{ number_format($shown->count()) }}. Choose a unit or state to narrow the list{{ $canExport ? ', or download the CSV for everyone' : '' }}.</p>
+                @endif
             @endif
         </section>
     </div>

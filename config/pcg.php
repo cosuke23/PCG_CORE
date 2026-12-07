@@ -56,6 +56,10 @@ return [
         'ranks' => json_decode((string) env('PCG_PROMOTION_RANKS', '{}'), true) ?: [],
     ],
 
+    // Database encryption at rest (App\Support\DbEncryption, docs/DB_ENCRYPTION.md): the MariaDB key id
+    // for this instance's tables (2 = live, 3 = staging); empty = not set up.
+    'db_encryption_key_id' => env('PCG_DB_ENCRYPTION_KEY_ID'),
+
     // Retirement and separation records (App\Support\Separations, owner request 2026-12-07).
     // compulsory_age: set it from the PCG directive to list upcoming compulsory retirements;
     // empty = no list (the system never assumes an age).

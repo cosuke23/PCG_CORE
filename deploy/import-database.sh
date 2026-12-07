@@ -9,6 +9,7 @@ set -Eeuo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$HERE/config.sh"; . "$HERE/lib.sh"
 [[ $EUID -eq 0 ]] || die "run with sudo"
+[[ "$INSTANCE" == "live" ]] || die "the $INSTANCE copy holds sample data only (TOR V5: no real personnel data outside production). Use: cd $BASE/current && php artisan pcg:dev-seed"
 DUMP="${1:-}"
 [[ -f "$DUMP" ]] || die "usage: sudo bash $0 /path/to/pcg_core.sql"
 

@@ -40,6 +40,8 @@ class PromotionEligibilityController extends Controller
             'scopeName' => $scope->isOrgWide() ? 'all units' : (optional($scope->scopeUnit())->name ?? 'your command'),
             'canExport' => \App\Support\AdminPermissions::can('reports.view'),
             'years' => config('pcg.promotion.years'),
+            // the page lists at most this many rows (30,000 people made a 21 MB page); the CSV has all
+            'pageLimit' => 500,
         ]);
     }
 

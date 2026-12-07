@@ -21,11 +21,11 @@ abstract class DevOnlySeeder extends Seeder
         $connection = DB::connection();
         $database = (string) $connection->getDatabaseName();
         $isTestSqlite = app()->environment('testing') && $connection->getDriverName() === 'sqlite';
-        $isDev = app()->environment('local') && str_ends_with($database, '_dev');
+        $isDev = \App\Support\SampleData::allowed($database);
 
         if (!$isTestSqlite && !$isDev) {
             throw new RuntimeException("Refusing to seed '{$database}' (APP_ENV=" . app()->environment()
-                . '): sample data only goes into a local *_dev database.');
+                . '): sample data only goes into a local *_dev database or the *_staging copy.');
         }
     }
 

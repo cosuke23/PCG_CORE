@@ -47,7 +47,7 @@ class HrmisDashboardController extends Controller
             'recentMovements' => $movements->limit(8)->get(),
             'byUnit' => $this->byUnit($root),
             'byRank' => $this->byRank(),
-            'unassigned' => $this->scope->isOrgWide() ? Personnel::whereDoesntHave('currentAssignment')->count() : null,
+            'unassigned' => $this->scope->isOrgWide() ? Personnel::whereDoesntHave('openAssignment')->count() : null,
             'pendingRegistrations' => $this->scope->isOrgWide() ? $this->pendingRegistrations() : null,
             'explorer' => $this->explorer($root, $since),
         ]);

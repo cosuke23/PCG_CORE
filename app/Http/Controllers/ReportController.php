@@ -105,7 +105,7 @@ class ReportController extends Controller
     private function personnelIds(?array $unitIds)
     {
         return $this->scope->personnelQuery()
-            ->when($unitIds !== null, fn ($q) => $q->whereHas('currentAssignment', fn ($a) => $a->whereIn('org_unit_id', $unitIds)))
+            ->when($unitIds !== null, fn ($q) => $q->whereHas('openAssignment', fn ($a) => $a->whereIn('org_unit_id', $unitIds)))
             ->select('personnel.id');
     }
 
@@ -301,7 +301,7 @@ class ReportController extends Controller
     private function reportTrainingGaps($from, $to, ?array $unitIds): array
     {
         $query = $this->scope->personnelQuery()
-            ->when($unitIds !== null, fn ($q) => $q->whereHas('currentAssignment', fn ($a) => $a->whereIn('org_unit_id', $unitIds)));
+            ->when($unitIds !== null, fn ($q) => $q->whereHas('openAssignment', fn ($a) => $a->whereIn('org_unit_id', $unitIds)));
         $rows = \App\Support\PromotionEligibility::rows($query, now('Asia/Manila')->startOfDay())
             ->filter(fn ($r) => $r->next && $r->missing)
             ->map(fn ($r) => [$r->serial_number, $r->name, $r->rank, $r->next, $r->unit, implode('; ', $r->missing), $r->due ?? ''])
