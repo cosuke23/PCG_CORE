@@ -55,6 +55,10 @@
                 <div class="pcg-nav__section">Training</div>
                 @include('layouts.partials.nav-link', ['href' => route('applicant.administrative.training'), 'icon' => 'graduation-cap', 'label' => 'Administrative track', 'active' => request()->routeIs('applicant.administrative.training')])
                 @include('layouts.partials.nav-link', ['href' => route('applicant.operational.training'), 'icon' => 'ship', 'label' => 'Operational track', 'active' => request()->routeIs('applicant.operational.training')])
+
+                <div class="pcg-nav__section">Help</div>
+                @include('layouts.partials.nav-link', ['href' => route('help'), 'icon' => 'book-open-reader', 'label' => 'User manual', 'active' => request()->routeIs('help*')])
+                @include('layouts.partials.nav-link', ['href' => route('support.index'), 'icon' => 'life-ring', 'label' => 'Support tickets', 'active' => request()->routeIs('support.*')])
             </nav>
         </aside>
         <div class="pcg-backdrop" data-pcg-nav-close></div>

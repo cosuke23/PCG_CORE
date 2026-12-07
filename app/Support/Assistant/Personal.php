@@ -106,7 +106,7 @@ class Personal
     {
         $row = DocumentReview::rowFor($user);
         if (!$row) {
-            return ['text' => 'You have not uploaded your required documents yet.', 'sources' => ['record' => 'personnel_data'], 'links' => self::link('upload.documents', 'Upload documents')];
+            return ['text' => 'You have not uploaded your required documents yet.', 'sources' => ['record' => 'personnel_data'], 'links' => self::link('upload.documents', 'Open Required documents')];
         }
         $returned = DocumentReview::returned((string) $user->serial_number);
         $text = match (true) {
@@ -115,14 +115,14 @@ class Personal
             default => 'Your required documents were reviewed. Accepted documents stay locked; empty boxes and expired clearances can be filled.',
         };
 
-        return ['text' => $text, 'sources' => ['record' => 'personnel_data, rejected_documents'], 'links' => self::link('upload.documents', 'Open Upload documents')];
+        return ['text' => $text, 'sources' => ['record' => 'personnel_data, rejected_documents'], 'links' => self::link('upload.documents', 'Open Required documents')];
     }
 
     private static function files201(object $user): array
     {
         $row = Review201::rowFor($user);
         if (!$row) {
-            return ['text' => 'You have not uploaded your 201 file yet.', 'sources' => ['record' => 'personnel_201_files'], 'links' => self::link('upload.201', 'Open 201 file')];
+            return ['text' => 'You have not uploaded your 201 file yet.', 'sources' => ['record' => 'personnel_201_files'], 'links' => self::link('upload.201', 'Open 201 files')];
         }
         $returned = Review201::returned((string) $user->serial_number);
         $text = match (true) {
@@ -131,7 +131,7 @@ class Personal
             default => 'Your 201 file was reviewed. Only empty sections can be filled.',
         };
 
-        return ['text' => $text, 'sources' => ['record' => 'personnel_201_files, rejected_documents'], 'links' => self::link('upload.201', 'Open 201 file')];
+        return ['text' => $text, 'sources' => ['record' => 'personnel_201_files, rejected_documents'], 'links' => self::link('upload.201', 'Open 201 files')];
     }
 
     private static function soi(object $user): array

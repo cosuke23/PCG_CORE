@@ -62,6 +62,10 @@
                     @include('layouts.partials.nav-link', ['href' => route('unit.roster'), 'icon' => 'clipboard-user', 'label' => 'Duty roster', 'active' => request()->routeIs('unit.roster*')])
                     @include('layouts.partials.nav-link', ['href' => route('unit.recall'), 'icon' => 'bullhorn', 'label' => 'Recall', 'active' => request()->routeIs('unit.recall*')])
                 @endif
+
+                <div class="pcg-nav__section">Help</div>
+                @include('layouts.partials.nav-link', ['href' => route('unit.help'), 'icon' => 'book-open-reader', 'label' => 'User manual', 'active' => request()->routeIs('unit.help*')])
+                @include('layouts.partials.nav-link', ['href' => route('unit.support.index'), 'icon' => 'life-ring', 'label' => 'Support tickets', 'active' => request()->routeIs('unit.support.*')])
             </nav>
         </aside>
         <div class="pcg-backdrop" data-pcg-nav-close></div>

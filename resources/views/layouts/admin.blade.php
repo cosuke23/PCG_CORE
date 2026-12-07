@@ -199,6 +199,13 @@
                     @endif
                     @include('layouts.partials.nav-link', $link('admin.accounts.audit', 'clipboard-list', 'Audit log', 'admin.accounts.audit'))
                 @endif
+
+                <div class="pcg-nav__section">Help and support</div>
+                @include('layouts.partials.nav-link', $link('admin.help', 'book-open-reader', 'User manuals', 'admin.help*'))
+                @include('layouts.partials.nav-link', $link('admin.support.index', 'life-ring', 'Support tickets', ['admin.support.index', 'admin.support.show', 'admin.support.report']))
+                @if ($can('training_records.view'))
+                    @include('layouts.partials.nav-link', $link('admin.training-records.index', 'chalkboard-user', 'HRMIS training records', 'admin.training-records.*'))
+                @endif
             </nav>
         </aside>
         <div class="pcg-backdrop" data-pcg-nav-close></div>
