@@ -65,6 +65,7 @@ types such as maternity or VAWC leave). Sensitive leave types are shown only as
 | Activity records | 400 days (`LOG_AUDIT_DAYS`) | daily log files remove themselves; database rows counted by the report |
 | Contact messages | 365 days (`PCG_RETAIN_CONTACT_DAYS`) | counted by the report |
 | Declined / cancelled leave | 5 years (`PCG_RETAIN_LEAVE_DAYS`) | counted by the report |
+| HR assistant conversations | 180 days (`PCG_ASSISTANT_RETENTION_DAYS`) | `pcg:assistant-purge` (dry run first; keeps answers with an open report); questions sent to HR stay with the HR record |
 | Backups | 14 days | `deploy/backup.sh` |
 
 `php artisan pcg:retention-report` is read-only and prints counts only (no names).

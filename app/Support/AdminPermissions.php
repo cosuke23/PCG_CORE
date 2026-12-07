@@ -40,6 +40,10 @@ class AdminPermissions
         'soi.reopen'           => ['super_admin', 'hr_admin', 'adjutant'],
         // Leave (owner request 2026-11-20): see requests and the calendar, decide requests, manage credits
         // (the Adjutant too, for the members of their command/unit: owner request 2026-11-20)
+        // AI analytics and the HR assistant (TOR V5 1.9 / 1.10, docs/AI_ANALYTICS_AND_ASSISTANT.md)
+        'insights.view'        => ['super_admin', 'hr_admin', 'records_approver', 'auditor'],
+        'assistant.manage'     => ['super_admin', 'hr_admin'],   // articles (approval by another person), escalations
+        'ai.oversight'         => ['super_admin', 'auditor'],    // reported outputs, model disclosure, question log
         // PNPKI document signing (TOR V5 1.12, docs/DIGITAL_SIGNATURES.md): see and check signed documents,
         // run documents round their signatories, register signatories' public certificates
         'signing.view'         => ['super_admin', 'hr_admin', 'records_approver', 'auditor'],

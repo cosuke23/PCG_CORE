@@ -26,6 +26,7 @@ return [
         'Functional units' => ['functional_units', 'functional_unit_members', 'unit_cases', 'unit_case_events', 'unit_case_items', 'unit_case_attachments',
             'unit_case_beneficiaries', 'unit_handoffs', 'unit_notifications', 'policy_sources', 'policy_rules', 'recruitment_cycles', 'hrpc_applicants'],
         'Document signing' => ['signing_documents', 'signing_steps', 'signing_versions', 'signing_certificates'],
+        'AI analytics and HR assistant' => ['assistant_articles', 'assistant_messages', 'assistant_escalations', 'ai_feedback'],
         'Accounts, checkers and audit' => ['admin_users', 'admin_audit_logs', 'unit_users', 'api_clients', 'contact_messages', 'profiles', 'applicants'],
         'Training (MEPTDI LMS, OSAERT, tracks)' => ['courses', 'course_students', 'training_courses', 'training_applications', 'administrative_tracks',
             'operation_tracks', 'rank_equivalencies', 'osaert_trainees'],
@@ -78,6 +79,8 @@ return [
         ['attendance_devices', 'api_client_id', 'api_clients', 'id'],
         ['signing_documents', 'org_unit_id', 'org_units', 'id'],
         ['signing_steps', 'document_id', 'signing_documents', 'id'],
+        ['assistant_escalations', 'message_id', 'assistant_messages', 'id'],
+        ['assistant_articles', 'replaces_id', 'assistant_articles', 'id'],
         ['signing_steps', 'certificate_id', 'signing_certificates', 'id'],
         ['signing_steps', 'signed_version_id', 'signing_versions', 'id'],
         ['signing_versions', 'document_id', 'signing_documents', 'id'],
@@ -203,6 +206,17 @@ return [
             'file_path' => 'Logical path in the signed-documents upload area.', 'sha256' => 'SHA-256 of the plain file.', 'step_id' => 'The signature this version added (NULL for the original).']],
         'signing_certificates' => ['Public PNPKI certificates of signatories (never a private key). Deactivated with a reason, never deleted.', [
             'fingerprint_sha256' => 'SHA-256 fingerprint of the certificate; signatures are matched by it.', 'chain_trusted' => 'Whether it led to the installed PNPKI trust bundle when registered.']],
+        'assistant_articles' => ['What the HR assistant may quote, written by HR from a PCG-approved source and approved by a second officer (docs/AI_ANALYTICS_AND_ASSISTANT.md). Changed by a replacement, retired with a reason, never deleted.', [
+            'question_hints' => 'Other ways members ask the question, one per line (search only).', 'source_document' => 'The policy, FAQ or directive it comes from.',
+            'audience' => 'members | admins | all.', 'status' => 'draft (never used) | approved | retired.', 'replaces_id' => 'The approved article this one retires when approved.']],
+        'assistant_messages' => ['Questions to the HR assistant and its answers, kept PCG_ASSISTANT_RETENTION_DAYS (pcg:assistant-purge).', [
+            'user_id' => 'The member who asked (NULL when HR tried it).', 'admin_user_id' => 'The HR officer who tried it on /admin/assistant/try.',
+            'kind' => 'personal | guide | article | unknown | refused.', 'sources' => 'JSON ids of what was quoted (guide:key, article:id) or the record tables read.',
+            'generated' => 'Worded by the PCG-hosted language model.']],
+        'assistant_escalations' => ['Questions a member sent from the assistant to an HR officer, with the answer.', [
+            'serial_number' => 'The member (from their account, for OrgScope).', 'status' => 'open | answered.']],
+        'ai_feedback' => ['Reports of questionable AI outputs (insights cards, assistant answers) and their review.', [
+            'source' => 'insights | assistant.', 'reference' => 'Card key (with unit) or assistant_messages.id.', 'reporter' => '"admin: id" or "member: id".']],
         'attendance_devices' => ['Registered office time clocks.', [
             'code' => 'What the clock or file is called, e.g. MEPCOM-HQ-1.', 'api_client_id' => 'The only API client allowed to send punches for it.',
             'last_seen_at' => 'When punches last arrived from it.']],

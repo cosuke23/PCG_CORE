@@ -109,6 +109,20 @@
                     @endif
                 @endif
 
+                @if ($can('insights.view') || $can('assistant.manage') || $can('ai.oversight'))
+                    <div class="pcg-nav__section">AI and assistant</div>
+                    @if ($can('insights.view'))
+                        @include('layouts.partials.nav-link', $link('admin.insights', 'wand-magic-sparkles', 'Workforce insights', 'admin.insights*'))
+                    @endif
+                    @if ($can('assistant.manage'))
+                        @include('layouts.partials.nav-link', $link('admin.assistant.articles', 'book-bookmark', 'Assistant knowledge', ['admin.assistant.articles', 'admin.assistant.create', 'admin.assistant.show', 'admin.assistant.try*']))
+                        @include('layouts.partials.nav-link', $link('admin.assistant.escalations', 'envelope-open-text', 'Questions for HR', 'admin.assistant.escalations'))
+                    @endif
+                    @if ($can('ai.oversight'))
+                        @include('layouts.partials.nav-link', $link('admin.assistant.oversight', 'vial', 'AI oversight', 'admin.assistant.oversight'))
+                    @endif
+                @endif
+
                 @if ($can('units.access'))
                     @php
                         $myUnits = \App\Support\Units\UnitAccess::memberships(session('admin_user_id') ? (int) session('admin_user_id') : null);
