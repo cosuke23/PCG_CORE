@@ -32,6 +32,10 @@ class DocumentSigningTest extends TestCase
         $this->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class);
         $this->travelTo(Carbon::parse('2026-12-08 09:00:00', 'Asia/Manila'));
         $this->fx = base_path('tests/fixtures/signing');
+        if (str_contains((string) file_get_contents($this->fx . '/original.pdf'), "\r\n")) {
+            $this->fail('tests/fixtures/signing was checked out with CRLF line endings, which breaks the signatures. '
+                . 'Pull the .gitattributes fix, then delete the folder and run: git checkout -- tests/fixtures/signing');
+        }
         $this->root = sys_get_temp_dir() . '/pcg-signing-test-' . bin2hex(random_bytes(4));
         config(['pcg.signing.root' => $this->root, 'pcg.signing.trust_bundle' => $this->fx . '/trust.pem',
             'pcg.signing.require_trusted' => true, 'pcg.signing.check_revocation' => true]);

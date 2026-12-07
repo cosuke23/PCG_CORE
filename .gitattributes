@@ -2,3 +2,9 @@
 *.sh text eol=lf
 deploy/** text eol=lf
 deploy/*.ps1 text eol=crlf
+# Signed test files: one changed byte (CRLF on a Windows checkout) breaks the signatures.
+tests/fixtures/signing/** binary
+*.pdf binary
+*.p7s binary
+*.cer binary
+*.crl binary
