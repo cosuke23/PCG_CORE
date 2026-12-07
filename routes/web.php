@@ -312,6 +312,14 @@ Route::middleware(['admin.session', 'admin.audit'])->group(function () {
     Route::post('/admin/separations/{separation}/reverse', [\App\Http\Controllers\SeparationController::class, 'reverse'])
         ->whereNumber('separation')->middleware('admin.can:personnel.edit')->name('admin.separations.reverse');
 
+    // API clients of other PCG systems (TOR V5 1.11, docs/API.md)
+    Route::prefix('admin/api-clients')->name('admin.api-clients.')->middleware('admin.can:api.manage')
+        ->controller(\App\Http\Controllers\ApiClientController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::post('/{client}/revoke', 'revoke')->whereNumber('client')->name('revoke');
+        });
+
     // positions, holders and the manpower complement (TOR V5 1.3 / 1.7, owner request 2026-12-07)
     Route::prefix('admin/positions')->name('admin.positions.')
         ->controller(\App\Http\Controllers\PositionController::class)->group(function () {

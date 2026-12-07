@@ -18,8 +18,12 @@
     powershell -ExecutionPolicy Bypass -File deploy\deploy.ps1
     powershell -ExecutionPolicy Bypass -File deploy\deploy.ps1 -Migrate
     powershell -ExecutionPolicy Bypass -File deploy\deploy.ps1 -Rollback
+    powershell -ExecutionPolicy Bypass -File deploy\deploy.ps1 -Instance staging -Migrate   # the staging copy first
 #>
 param(
+    # live (default) = the production site; staging = the separate test copy (deploy/README.md, Staging).
+    [ValidateSet('live', 'staging')]
+    [string]$Instance = 'live',
     # Apply pending database migrations (asks for confirmation, backs up first).
     [switch]$Migrate,
     # Switch the site back to the previous release.
@@ -55,7 +59,9 @@ if (-not $Port) { $Port = 22 }
 
 $Root = Split-Path -Parent $PSScriptRoot
 $Ssh = @('-o', 'BatchMode=yes', '-p', "$Port", $Server)
-$Remote = "ssh://${Server}:${Port}/srv/mepcom-hrmis/repo.git"
+$AppDir = if ($Instance -eq 'live') { '/srv/mepcom-hrmis' } else { "/srv/mepcom-hrmis-$Instance" }
+$EnvPrefix = if ($Instance -eq 'live') { '' } else { "INSTANCE=$Instance " }
+$Remote = "ssh://${Server}:${Port}${AppDir}/repo.git"
 
 function Step([string]$Text) { Write-Host "`n==> $Text" -ForegroundColor Cyan }
 
@@ -73,7 +79,7 @@ Set-Location $Root
 
 if ($Rollback) {
     Step 'Switching the site back to the previous release'
-    & ssh @Ssh 'bash ~/mepcom-hrmis-deploy/release.sh --rollback'
+    & ssh @Ssh "${EnvPrefix}bash ~/mepcom-hrmis-deploy/release.sh --rollback"
     exit $LASTEXITCODE
 }
 
@@ -103,18 +109,18 @@ if (-not $SkipTests) {
 }
 
 Step 'Checking the server connection'
-Invoke-Checked 'SSH to the server' { & ssh @Ssh 'test -d /srv/mepcom-hrmis/repo.git' }
+Invoke-Checked "SSH to the server ($Instance)" { & ssh @Ssh "test -d $AppDir/repo.git" }
 
 Step 'Sending the deploy scripts and the code to the server'
 Invoke-Checked 'Copying deploy/' { & scp -q -P $Port -r deploy "${Server}:mepcom-hrmis-deploy.new" }
 Invoke-Checked 'Replacing ~/mepcom-hrmis-deploy' { & ssh @Ssh 'rm -rf ~/mepcom-hrmis-deploy && mv ~/mepcom-hrmis-deploy.new ~/mepcom-hrmis-deploy && sed -i "s/\r$//" ~/mepcom-hrmis-deploy/*.sh ~/mepcom-hrmis-deploy/*.template' }
 Invoke-Checked 'Pushing to the server' { git push --force $Remote HEAD:refs/heads/live }
 
-$release = 'bash ~/mepcom-hrmis-deploy/release.sh live'
+$release = "${EnvPrefix}bash ~/mepcom-hrmis-deploy/release.sh live"
 if ($Migrate) {
     $answer = Read-Host 'Apply pending database migrations? A backup runs first. Type YES to continue'
     if ($answer -ne 'YES') { Fail 'migrations were not confirmed.' }
-    $release = 'bash ~/mepcom-hrmis-deploy/backup.sh && MIGRATE=1 bash ~/mepcom-hrmis-deploy/release.sh live'
+    $release = "${EnvPrefix}bash ~/mepcom-hrmis-deploy/backup.sh && ${EnvPrefix}MIGRATE=1 bash ~/mepcom-hrmis-deploy/release.sh live"
 }
 
 Step 'Building and switching the release on the server'
@@ -122,8 +128,8 @@ Invoke-Checked 'The release on the server' { & ssh @Ssh $release }
 
 Step 'Checking the site'
 $expected = (git rev-parse --short=8 HEAD).Trim()
-$live = (& ssh @Ssh 'cat /srv/mepcom-hrmis/current/REVISION').Trim()
-$appPort = (& ssh @Ssh 'cat /srv/mepcom-hrmis/shared/PORT').Trim()
+$live = (& ssh @Ssh "cat $AppDir/current/REVISION").Trim()
+$appPort = (& ssh @Ssh "cat $AppDir/shared/PORT").Trim()
 Write-Host "  live revision: $live (expected $expected)"
 $problems = @()
 if ($live -ne $expected) { $problems += 'revision' }
@@ -136,5 +142,5 @@ if ($problems) {
     Fail ("the site check failed ($($problems -join ', ')). Roll back with: deploy\deploy.ps1 -Rollback")
 }
 
-$site = (& ssh @Ssh "grep -m1 '^APP_URL=' /srv/mepcom-hrmis/shared/.env | cut -d= -f2-").Trim()
-Write-Host "`nDEPLOYED $expected to $site" -ForegroundColor Green
+$site = (& ssh @Ssh "grep -m1 '^APP_URL=' $AppDir/shared/.env | cut -d= -f2-").Trim()
+Write-Host "`nDEPLOYED $expected to $site ($Instance)" -ForegroundColor Green

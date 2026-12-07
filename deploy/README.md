@@ -98,6 +98,41 @@ A release that does not answer `/` and `/login` with 200 is switched back
 automatically. A code rollback does not undo migrations; restore the backup
 taken before them (`/srv/mepcom-hrmis/backups/<time>/database.sql.gz`).
 
+## Staging copy (test a release before the live site)
+
+TOR V5 asks for separate environments. `INSTANCE=staging` sets up a second,
+fully separate copy on Hermes, built the same way as the live one, so a
+release can be checked there first:
+
+| Piece | Live | Staging |
+|---|---|---|
+| App folder | `/srv/mepcom-hrmis` | `/srv/mepcom-hrmis-staging` |
+| Service account | `mepcom` | `mepcomstg` |
+| Database / user | `mepcom_hrmis` (20 connections) | `mepcom_hrmis_staging` (10 connections) |
+| Port | 8010 | 8011 |
+| PHP-FPM pool, nginx site | `mepcom-hrmis` | `mepcom-hrmis-staging` (own socket, own limit zones) |
+| Tailscale node | `mepcom-hrmis` | `mepcom-hrmis-staging`, tailnet only (`PUBLIC=1` is refused) |
+| `APP_KEY`, file encryption keys, backups | own | own (02:45, after the live backup) |
+| Data | real | **sample data only**: `import-database.sh` refuses; `pcg:dev-seed` (and `pcg:perf-seed` for load tests) work only there and in `*_dev` databases |
+| Email | SMTP | written to `shared/storage/logs/mail-*.log`, never sent to people |
+| Admin second step | as configured | authenticator app (`PCG_ADMIN_2FA=totp`) |
+
+On staging, `pcg:dev-seed` makes random passwords (shown once, keep them in the
+password manager) and enrolls no authenticator key: each sample admin sets up
+the authenticator at first sign-in. The fixed demo passwords exist only on PCs.
+
+First time (on the server), then from the PC:
+
+    sudo INSTANCE=staging bash ~/mepcom-hrmis-deploy/preflight.sh
+    sudo INSTANCE=staging bash ~/mepcom-hrmis-deploy/server-setup.sh
+    powershell -ExecutionPolicy Bypass -File deploy\deploy.ps1 -Instance staging -Migrate
+    cd /srv/mepcom-hrmis-staging/current && php artisan pcg:file-keys init && php artisan pcg:dev-seed
+
+Every release after that: `deploy.ps1 -Instance staging` (with `-Migrate` when
+there are migrations), check the staging address, then `deploy.ps1` for live.
+Without `INSTANCE` every script and `deploy.ps1` work on the live site exactly
+as before. Undo is the same list as below with the `-staging` names.
+
 ## Undo (removes only MEPCOM HRMIS pieces)
 
     sudo tailscale --socket=/run/tailscale-mepcom/tailscaled.sock logout
@@ -123,4 +158,5 @@ before removing either (`DROP DATABASE` is never run by these scripts).
 | `verify.sh` | server, sudo | nothing |
 | `update-web-config.sh` | server, sudo | this app's nginx site and PHP pool only |
 | `audit-server.sh` | server, sudo | nothing (read-only security audit: OS, SSH, firewall, Funnel, file modes, who can read `.env`/keys/backups, the Hermes agent's rights) |
+| `db-encryption.sh` | server, sudo | status (read-only) or `prepare`: MariaDB key file `/etc/mepcom-hrmis-dbkeys/keys.txt` and the plugin setting, **never a restart** (a shared change for the server owner; `docs/DB_ENCRYPTION.md`) |
 | `deploy.ps1` | the PC | pushes and calls `release.sh` |

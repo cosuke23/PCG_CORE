@@ -74,4 +74,4 @@ if ((problems)); then
     echo "  $problems problem(s) above. Fix them before running server-setup.sh. Nothing was changed."
     exit 1
 fi
-echo "  All clear. Next: sudo PORT=$PORT bash ~/mepcom-hrmis-deploy/server-setup.sh"
+echo "  All clear. Next: sudo ${INSTANCE_ENV}PORT=$PORT bash ~/mepcom-hrmis-deploy/server-setup.sh"

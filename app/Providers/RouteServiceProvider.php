@@ -46,6 +46,11 @@ class RouteServiceProvider extends ServiceProvider
     protected function configureRateLimiting()
     {
         RateLimiter::for('api', function (Request $request) {
+            // API clients of other PCG systems (docs/API.md): own counter per token
+            if (str_starts_with((string) $request->bearerToken(), 'pcgk_')) {
+                return Limit::perMinute(120)->by('api-client|' . hash('sha256', $request->bearerToken()));
+            }
+
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
 

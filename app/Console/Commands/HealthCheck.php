@@ -77,6 +77,19 @@ class HealthCheck extends Command
                 $this->check("Table $table exists", Schema::hasTable($table));
             }
 
+            // Database encryption at rest (docs/DB_ENCRYPTION.md); a warning until the owner sets it up
+            if ($driver === 'mysql') {
+                $key = \App\Support\DbEncryption::keyId();
+                if (!$key) {
+                    $this->check('Database encryption at rest set up (PCG_DB_ENCRYPTION_KEY_ID, docs/DB_ENCRYPTION.md)', false, 'warn');
+                } elseif (!\App\Support\DbEncryption::supported()) {
+                    $this->check('MariaDB key plugin loaded for database encryption (deploy/db-encryption.sh)', false, 'warn');
+                } else {
+                    $left = count(\App\Support\DbEncryption::pending());
+                    $this->check("Tables not encrypted with key $key: $left (php artisan pcg:db-encryption apply)", $left === 0, 'warn');
+                }
+            }
+
             $hasAdmins = Schema::hasTable('admin_users') && DB::table('admin_users')->where('is_active', 1)->exists();
             $this->check(Schema::hasTable('admin_users')
                 ? 'Admin accounts exist (2FA); .env setup admin disabled'

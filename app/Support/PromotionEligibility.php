@@ -64,14 +64,17 @@ class PromotionEligibility
         $people = $personnel->where('service_status', 'active')->whereNotNull('rank_id')
             ->with(['rank', 'currentAssignment.orgUnit'])->get();
         $courses = self::courses($people);
+        // next rank and rule once per rank, not once per person (3,000 people: 1.1s -> see docs/PERFORMANCE.md)
+        $nextOf = $ruleOf = [];
+        $soon = $asOf->copy()->addMonths(6);
         $out = collect();
         foreach ($people as $p) {
             $rank = $p->rank;
             if (!$rank) {
                 continue;
             }
-            $next = self::nextRank($rank, $ranks);
-            [$years, $required] = self::rule($rank);
+            $next = array_key_exists($rank->id, $nextOf) ? $nextOf[$rank->id] : ($nextOf[$rank->id] = self::nextRank($rank, $ranks));
+            [$years, $required] = $ruleOf[$rank->id] ??= self::rule($rank);
             $since = $p->rank_date ? Carbon::parse($p->rank_date)->startOfDay() : null;
             $due = $since ? $since->copy()->addMonths((int) round($years * 12)) : null;
             $taken = $courses[$p->id] ?? [];
@@ -81,7 +84,7 @@ class PromotionEligibility
                 $since === null => 'no_rank_date',
                 $due->lte($asOf) && !$missing => 'eligible',
                 $due->lte($asOf) => 'schooling',
-                $due->lte($asOf->copy()->addMonths(6)) => 'soon',
+                $due->lte($soon) => 'soon',
                 default => 'not_yet',
             };
             $out->push((object) [
@@ -93,7 +96,11 @@ class PromotionEligibility
                 'classification' => $rank->classification, 'seniority' => $rank->seniority,
             ]);
         }
-        return $out->sortBy([['classification', 'asc'], ['seniority', 'desc'], ['due', 'asc'], ['name', 'asc']])->values();
+        // same order as sortBy([classification asc, seniority desc, due asc, name asc]), without per-comparison data_get
+        $all = $out->all();
+        usort($all, fn ($a, $b) => [$a->classification, -$a->seniority, $a->due, $a->name] <=> [$b->classification, -$b->seniority, $b->due, $b->name]);
+
+        return collect($all);
     }
 
     /** personnel id => course titles from both training sources. */

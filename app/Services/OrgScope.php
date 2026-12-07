@@ -59,7 +59,7 @@ class OrgScope
         $ids = $this->unitIds();
 
         if ($ids !== null) {
-            $query->whereHas('currentAssignment', fn ($q) => $q->whereIn('org_unit_id', $ids));
+            $query->whereHas('openAssignment', fn ($q) => $q->whereIn('org_unit_id', $ids));
         }
 
         return $query;

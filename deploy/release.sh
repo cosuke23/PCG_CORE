@@ -83,6 +83,10 @@ if [[ "$pending" != "0" ]]; then
     php artisan migrate --force
 fi
 
+# Database encryption at rest (docs/DB_ENCRYPTION.md): new tables from migrations get this
+# instance's key. Does nothing until the key plugin is loaded and PCG_DB_ENCRYPTION_KEY_ID is set.
+php artisan pcg:db-encryption apply --apply --if-enabled || echo "  warning: some tables could not be encrypted (php artisan pcg:db-encryption status)"
+
 relabel "$REL"
 echo "==> Switching current -> $REL"
 switch_to "$REL"

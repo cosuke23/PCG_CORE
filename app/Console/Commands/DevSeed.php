@@ -30,8 +30,8 @@ class DevSeed extends Command
     {
         $database = (string) DB::connection()->getDatabaseName();
 
-        if (!app()->environment('local') || !str_ends_with($database, '_dev')) {
-            $this->error("Refusing to seed '$database': requires APP_ENV=local and a database name ending in _dev.");
+        if (!\App\Support\SampleData::allowed($database)) {
+            $this->error("Refusing to seed '$database': requires APP_ENV=local and a database name ending in _dev (or APP_ENV=staging and _staging).");
             return 1;
         }
 
@@ -41,7 +41,12 @@ class DevSeed extends Command
         }
 
         $now = now();
-        $hash = Hash::make(self::PASSWORD);
+        // staging is reachable on the tailnet: random passwords, printed once, and no fixed
+        // authenticator key (admins set theirs up at first sign-in)
+        $staging = \App\Support\SampleData::isStaging();
+        $password = $staging ? \Illuminate\Support\Str::password(16, symbols: false) : self::PASSWORD;
+        $adminPassword = $staging ? \Illuminate\Support\Str::password(16, symbols: false) : self::ADMIN_PASSWORD;
+        $hash = Hash::make($password);
         $units = ['MEPLEF', 'NOCOP', 'MEPTDI', 'MEPG', 'MSFIS', 'MEPRCGS'];
         $ranks = ['SN1', 'SN2', 'PO1', 'PO2', 'PO3', 'CPO', 'ENS', 'LTJG'];
         $first = ['Juan', 'Maria', 'Jose', 'Ana', 'Pedro', 'Liza', 'Ramon', 'Carla', 'Mark', 'Joy', 'Paolo', 'Grace'];
@@ -84,11 +89,13 @@ class DevSeed extends Command
                     if (in_array($email, ['mepcom-hr@demo.test', 'adjutant@demo.test'], true) && !$scope) {
                         continue;
                     }
-                    $admin = \App\Models\AdminUser::create(['name' => $name, 'email' => $email, 'password' => Hash::make(self::ADMIN_PASSWORD), 'role' => $role, 'org_unit_id' => $scope, 'is_active' => true]);
-                    $admin->two_factor_secret = self::ADMIN_TOTP_SECRET;
-                    $admin->two_factor_confirmed_at = $now;
-                    $admin->regenerateRecoveryCodes();
-                    $admin->save();
+                    $admin = \App\Models\AdminUser::create(['name' => $name, 'email' => $email, 'password' => Hash::make($adminPassword), 'role' => $role, 'org_unit_id' => $scope, 'is_active' => true]);
+                    if (!$staging) {
+                        $admin->two_factor_secret = self::ADMIN_TOTP_SECRET;
+                        $admin->two_factor_confirmed_at = $now;
+                        $admin->regenerateRecoveryCodes();
+                        $admin->save();
+                    }
                 }
             }
 
@@ -226,11 +233,15 @@ class DevSeed extends Command
             }
         });
 
-        $this->info('Sample data inserted. Logins (password ' . self::PASSWORD . '):');
+        $this->info('Sample data inserted. Logins (password ' . $password . '):');
         $this->line('  personnel   member@demo.test   (/login)');
         $this->line('  unit        unit@demo.test     (/unit/login)');
         $this->line('  M1          m1@demo.test       (/unit/loginM1)');
-        $this->line('  admins      admin@ / hr@ / lms@ / mepcom-hr@ (MEPCOM-scoped) / approver@ / reviewer@ / auditor@ / reenlistment@ / adjutant@ (MEPCOM-scoped) demo.test, password ' . self::ADMIN_PASSWORD . ', authenticator key ' . self::ADMIN_TOTP_SECRET);
+        $this->line('  admins      admin@ / hr@ / lms@ / mepcom-hr@ (MEPCOM-scoped) / approver@ / reviewer@ / auditor@ / reenlistment@ / adjutant@ (MEPCOM-scoped) demo.test, password ' . $adminPassword
+            . ($staging ? ', authenticator app set up at first sign-in' : ', authenticator key ' . self::ADMIN_TOTP_SECRET));
+        if ($staging) {
+            $this->warn('These passwords are shown only now. Keep them in the password manager for the staging copy.');
+        }
 
         return 0;
     }

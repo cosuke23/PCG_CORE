@@ -61,6 +61,18 @@ class Personnel extends Model
         return $this->hasOne(PersonnelAssignment::class)->whereNull('end_date')->latestOfMany('start_date');
     }
 
+    /**
+     * The open assignment, for FILTERING (whereHas / whereDoesntHave) only. A person has at
+     * most one open assignment (PersonnelAssignments::assign closes the current one first),
+     * so this is the same row as currentAssignment, but without latestOfMany's grouped
+     * subquery, which made whereHas quadratic: 30,000 personnel took minutes per count
+     * (docs/PERFORMANCE.md). Use currentAssignment to load or display.
+     */
+    public function openAssignment()
+    {
+        return $this->hasOne(PersonnelAssignment::class)->whereNull('end_date');
+    }
+
     public function documents()
     {
         return $this->hasMany(PersonnelDocument::class)->orderByDesc('is_current')->orderByDesc('id');
