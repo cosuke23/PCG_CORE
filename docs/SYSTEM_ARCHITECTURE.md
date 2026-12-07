@@ -1,5 +1,7 @@
 # System Architecture — PCG_CORE (MEPCOM HRMIS)
 
+> **Superseded.** The current design is in `docs/SYSTEM_DESIGN.md` (2026-12-07). This file is kept as history and still describes the older setup in places (CDN assets, cPanel hosting).
+
 Everything below was taken from the repository at commit `83459a9` plus the
 hardening changes on this branch. Items marked *(inferred)* could not be checked
 without the live database or the production server.

@@ -17,9 +17,12 @@
                 <h2>{{ $person->rank?->code }} {{ $person->full_name }}</h2>
                 <p>{{ $current ? 'Assigned to ' . $current->orgUnit->code . ($current->position ? ' — ' . $current->position : '') : 'No current assignment' }}</p>
             </div>
-            @if ($canEdit)
-                <a class="pcg-btn pcg-btn--secondary" href="{{ route('admin.personnel.edit', $person->id) }}">Edit details</a>
-            @endif
+            <div class="pcg-actions">
+                <a class="pcg-btn pcg-btn--secondary" href="{{ route('admin.personnel.service-record', $person->id) }}"><i class="fa-solid fa-scroll" aria-hidden="true"></i> Service record</a>
+                @if ($canEdit)
+                    <a class="pcg-btn pcg-btn--secondary" href="{{ route('admin.personnel.edit', $person->id) }}">Edit details</a>
+                @endif
+            </div>
         </div>
 
         <nav class="pcg-tabs" aria-label="Sections">

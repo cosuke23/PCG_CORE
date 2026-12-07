@@ -187,6 +187,15 @@ Sidebar: **HRMIS > Personnel** (`/admin/personnel`). One record per person, iden
 
 The page has tabs: **Record**, **Assignments**, **Rank history**, **Training**, **201 documents**. "Personnel record" shows the serial number, rank, classification, dates, contact, service status, the linked member login and the record source.
 
+### Print the service record
+
+Select **Service record** at the top of the person's page. It opens a printable record of everything the
+HRMIS holds about their career, in date order: entry into the service, assignments, promotions, positions,
+sea duty and deployments, training (including MEPTDI courses), awards, approved leave by year (days only),
+separations and issued service certificates, with order references. Select **Print**, or **CSV** for the
+chronology. It is not an official certificate; it leaves out disciplinary records, leave reasons and types,
+and contact details. Opening and exporting it are audited, and it follows your scope.
+
 ### Edit details (HR admin)
 
 1. Select **Edit details**.

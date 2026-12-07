@@ -91,6 +91,27 @@ class PersonnelController extends Controller
         ]);
     }
 
+    /** Full service history (TOR V5 1.2): printable page, or the chronology as CSV. Audited. */
+    public function serviceRecord(Request $request, Personnel $personnel)
+    {
+        abort_unless($this->scope->canSee($personnel), 404);
+        $csv = $request->query('format') === 'csv';
+        $r = \App\Support\ServiceRecord::for($personnel);
+        \App\Support\AdminAudit::record($csv ? 'personnel.service_record_exported' : 'personnel.service_record_viewed', 'personnel #' . $personnel->id);
+        if ($csv) {
+            return response()->streamDownload(function () use ($r) {
+                $out = fopen('php://output', 'w');
+                fputcsv($out, ['Date', 'Event', 'Details', 'Order / reference']);
+                foreach (\App\Support\ServiceRecord::csvRows($r) as $row) {
+                    fputcsv($out, $row);
+                }
+                fclose($out);
+            }, 'service-record-' . preg_replace('/[^A-Za-z0-9-]/', '', $personnel->serial_number) . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }
+
+        return view('admin.personnel.service-record', $r);
+    }
+
     public function create()
     {
         // new personnel enter the master records only through an approved registration

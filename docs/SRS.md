@@ -168,7 +168,7 @@ Hermes also hosts unrelated applications. The deployment kit (`deploy/`) never e
 | Functional-unit policy articles (schemes, eligibility, promotion requirements, AWOL threshold, GAD planning, RBAS formulas) | Every rule is inactive; dependent steps refuse or record without checks | `policy_rules`, `policy_sources`, `config/pcg_units.php` |
 | PNPKI root and intermediate certificates (DICT) | No signer can be confirmed | `pcg.signing.trust_bundle` (`PCG_PNPKI_CA_BUNDLE`) |
 | HR-approved policy articles and FAQs for the assistant | The assistant sends policy questions to HR | `assistant_articles` |
-| Retention periods (DPO) | Proposed values; purges are manual dry-run commands | `pcg.privacy.retention`, `pcg.ai.assistant.retention_days` |
+| Retention periods (DPO) | Proposed values; purges and archive removal are manual dry-run commands | `pcg.privacy.retention`, `pcg.ai.assistant.retention_days` |
 | SLA response and resolution targets | Proposed values | `pcg.support.sla` (section 4.1) |
 | Performance targets | Proposed values | `docs/PERFORMANCE.md` |
 | Official registration approval chain per command | One approval, never the author | `RegistrationController` |
@@ -227,6 +227,7 @@ Requirement ids: `FR-<TOR item>-<nn>` for TOR modules, `FR-<module code>-<nn>` f
 | FR-1.2-06 | Recording a separation shall end the open assignment and any position holding on the effective date and set the service status to retired or separated. The effective date shall not be before the current assignment started, and a second separation shall be refused until the first is reversed. | personnel.edit | `App\Support\Separations` |
 | FR-1.2-07 | A separation recorded by mistake shall be reversed with a reason, never edited or deleted; reversal restores the active service status. | personnel.edit | `POST /admin/separations/{id}/reverse` |
 | FR-1.2-08 | The system shall list separations with attrition by year and type, in scope by the unit left. | personnel.view | `GET /admin/separations`, `SeparationController::index` |
+| FR-1.2-10 | The system shall print a full service record of one person: entry into the service, assignments, promotions, positions, deployments, training and MEPTDI courses, awards, approved leave days per year, separations and issued certificates in date order with order references, and export the chronology as CSV; it shall leave out disciplinary records, leave reasons and types and contact details, follow OrgScope and be audited. | personnel.view | `GET /admin/personnel/{personnel}/service-record`, `App\Support\ServiceRecord` |
 | FR-1.2-09 | The system shall list upcoming compulsory retirements only when the compulsory age is configured from the PCG directive, for the configured number of months ahead; it shall never assume an age. | personnel.view | `pcg.retirement.compulsory_age`, `pcg.retirement.months_ahead` |
 
 ### 3.3 TOR 1.3: Organization and position occupancy
@@ -636,6 +637,8 @@ Personnel queries filtered by unit shall use `whereHas('openAssignment')`, never
 | NFR-51 | No personnel data, prompt or output shall be sent to a public AI service; the optional model shall be PCG-hosted and receive only approved passages and the question. | `App\Support\Assistant\Generator` |
 | NFR-52 | Each AI output shall disclose its model, version and source; models and settings shall be recorded in the model card, and a change shall be tested and approved by the HRMIS owner before deployment. | `docs/AI_ANALYTICS_AND_ASSISTANT.md` |
 | NFR-53 | Questions, answers, escalations, reports, reviews and article changes shall be audited (`assistant.*`, `insights.viewed`, `ai.output_*`). | `AssistantController`, `AdminAssistantController`, `InsightsController` |
+| NFR-55 | Records past their retention period shall be archivable into encrypted files with a manifest that holds no personal data; copying shall not change the database; removing archived rows shall need a verified archive and an approval reference, delete only archived ids still past the period, and be audited. | `php artisan pcg:archive`, `App\Support\Archiver` |
+| NFR-56 | After every data migration or import, a read-only reconciliation shall compare the personnel master with accounts, SOI and units, list disagreements by serial number only and name the fix (docs/DATA_MIGRATION.md). | `php artisan pcg:reconcile`, `App\Support\Reconciliation` |
 | NFR-54 | Bias controls: insights shall break down by unit and separation type only, never by sex, age band, religion or ethnicity, and never single out people. | `Insights` |
 
 ---
@@ -675,7 +678,7 @@ Personnel queries filtered by unit shall use `whereHas('openAssignment')`, never
 | TOR item | FR ids | Tests (`tests/Feature`) |
 |---|---|---|
 | 1.1 Personnel information | FR-1.1-01 to FR-1.1-13 | `PersonnelTest`, `HrmisWorkflowTest`, `HrmisDashboardTest`, `ProfileSaveTest` (emergency contact, step saves), `SoiLockTest` (rank read-only), `UnitMismatchTest`, `SerialNumberTest`, `FileAccessTest` |
-| 1.2 Service records, retirement and separation | FR-1.2-01 to FR-1.2-09 | `PersonnelTest` (transfers keep history), `HrmisWorkflowTest` (promotions), `SeparationsTest` |
+| 1.2 Service records, retirement and separation | FR-1.2-01 to FR-1.2-10 | `PersonnelTest` (transfers keep history), `HrmisWorkflowTest` (promotions), `SeparationsTest`, `ServiceRecordAndDataTest` |
 | 1.3 Organization and position occupancy | FR-1.3-01 to FR-1.3-07 | `OrganizationTest`, `ImportOrgUnitsTest`, `PositionsTest` |
 | 1.4 Career records and promotion eligibility (placement to confirm) | FR-1.4-01 to FR-1.4-06 | `PromotionEligibilityTest`, `AdjutantTest`, `ReviewNovember8Test`, `FunctionalUnitsTest` (career profile) |
 | 1.5 Training and development (placement to confirm) | FR-1.5-01 to FR-1.5-06 | `HrmisWorkflowTest` (training records), `OsaertVerificationTest`, `CertificateExpiryTest`, `AccessControlTest` (LMS routes) |
@@ -715,6 +718,7 @@ Personnel queries filtered by unit shall use `whereHas('openAssignment')`, never
 |---|---|---|
 | Security and access control | NFR-01 to NFR-15 | `AccessControlTest`, `SecurityHardeningTest`, `ContentSecurityPolicyTest`, `EmailTwoFactorTest`, `UnitTwoFactorTest`, `AuditTrailTest`, `UnitAccessTest`, `ReverseEngineeringReviewTest`, `docs/SECURITY_AUDIT.md` |
 | Privacy | NFR-16 to NFR-21 | `PrivacyTest`, `PurgeAccountsTest`, `AiAssistantTest` (retention), `docs/PRIVACY_RECORD.md` |
+| Archiving and data migration | NFR-55, NFR-56 | `ServiceRecordAndDataTest`, `docs/DATA_MIGRATION.md` |
 | Encryption | NFR-22 to NFR-27 | `FileEncryptionTest`, `MoveUploadsTest`, `AppKeyRotateTest`, `docs/DB_ENCRYPTION.md` (checked on a development server) |
 | Availability, backup, recovery | NFR-28 to NFR-32 | `MonitorTest`, `DeployKitTest`, `SampleDataGuardTest`, `SeederGuardTest` |
 | Performance (IV.F) | NFR-33 to NFR-38 | `PerformanceToolsTest`, `docs/PERFORMANCE.md` |

@@ -95,6 +95,10 @@ class RouteServiceProvider extends ServiceProvider
             Limit::perMinute(10)->by('member-uploads|' . ($request->user()?->id ?: $request->ip())),
             Limit::perHour(60)->by('member-uploads-h|' . ($request->user()?->id ?: $request->ip())),
         ]);
+        // unit checkers and admins writing support tickets: own counter per account
+        RateLimiter::for('staff-writes', fn (Request $request) => [
+            Limit::perMinute(30)->by('staff-writes|' . ($request->session()->get('admin_user_id') ? 'a' . $request->session()->get('admin_user_id') : ($request->session()->get('unit_user_id') ? 'u' . $request->session()->get('unit_user_id') : $request->ip()))),
+        ]);
         RateLimiter::for('contact', fn (Request $request) => Limit::perMinute(5)->by('contact|' . $request->ip()));
         RateLimiter::for('public-verify', fn (Request $request) => Limit::perMinute(60)->by('verify|' . $request->ip()));
         RateLimiter::for('public-check', fn (Request $request) => Limit::perMinute(5)->by('check|' . $request->ip()));

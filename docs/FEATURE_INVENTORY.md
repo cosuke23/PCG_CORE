@@ -1,5 +1,7 @@
 # Feature Inventory — PCG_CORE (MEPCOM HRMIS)
 
+> **Superseded.** The current module list is in `docs/SYSTEM_DESIGN.md` §3 and `docs/SRS.md` (2026-12-07). This file is kept as history and still describes the older setup in places (CDN assets, cPanel hosting).
+
 Last verified: 2026-10-30, branch `claude/cool-wozniak-rni95k`, on PHP 8.3 and **PHP 8.5.12**, with the Content-Security-Policy enforced.
 
 Admin roles: **super admin** (everything), **HR admin** (approvals, HR analytics, unit accounts, messages, training), **LMS admin** (training tracks/applications, courses, students, OSAERT).

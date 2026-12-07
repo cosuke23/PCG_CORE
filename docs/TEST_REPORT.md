@@ -3,7 +3,7 @@
 | Item | Value |
 |---|---|
 | System | MEPCOM HRMIS (PCG_CORE), Laravel 12 |
-| Build tested | branch `main` plus the documents-tier change (support, manuals, training records), 2026-12-07 |
+| Build tested | branch `main` plus the remaining-partials change (service record, reconciliation, archiving, design and integration documents), 2026-12-07 |
 | Prepared | 2026-12-07, by the development team, for PCG acceptance |
 | Requirements | `docs/SRS.md` (requirement ids FR-… / NFR-…; traceability in its section 7) |
 | Results key | **Passed** (run and met), **Failed** (run and not met), **Not tested** (not run yet), **Blocked** (cannot be run until something outside the system is supplied) |
@@ -15,8 +15,8 @@ users on the staging copy and signed by PCG; its result columns are blank until 
 
 | Test level | Result | Evidence |
 |---|---|---|
-| Automated feature and unit tests (73 files) | **Passed**: 672 tests, 4,105 assertions, 0 failures, 0 skipped, 25 s | `php artisan test` on PHP 8.3, in-memory SQLite (section 2) |
-| Route access control (every non-public route) | **Passed**: 271 cases | `AccessControlTest` (section 3) |
+| Automated feature and unit tests (74 files) | **Passed**: 677 tests, 4,158 assertions, 0 failures, 0 skipped, 29 s | `php artisan test` on PHP 8.3, in-memory SQLite (section 2) |
+| Route access control (every non-public route) | **Passed**: 272 cases | `AccessControlTest` (section 3) |
 | Security checks | **Passed** | section 3 |
 | Dependency vulnerabilities | **Passed** after update: `composer audit` found 24 advisories in laravel/framework (2 high) and three Symfony packages; patched within the same major versions (laravel/framework 12.70.2 → 12.75.0, Symfony 7.4 patches); audit now reports none and the full suite passes | `composer audit`, `composer.lock` |
 | Browser end-to-end checks on `pcg_core_dev` | **Passed** for the flows in section 4 | Playwright scripts in `tests/e2e` |
@@ -32,11 +32,12 @@ for unit checkers and outside services replaced by test doubles). Each file crea
 
 | Area | Test files (tests) | Total | Result |
 |---|---|---|---|
-| Access control and security | AccessControlTest (271), SecurityHardeningTest (5), ContentSecurityPolicyTest (7), FileAccessTest (9), FileEncryptionTest (7), UploadKeepsFilesTest (3), AppKeyRotateTest (2), SampleDataGuardTest (2), SeederGuardTest (2) | 308 | Passed |
+| Access control and security | AccessControlTest (272), SecurityHardeningTest (5), ContentSecurityPolicyTest (7), FileAccessTest (9), FileEncryptionTest (7), UploadKeepsFilesTest (3), AppKeyRotateTest (2), SampleDataGuardTest (2), SeederGuardTest (2) | 309 | Passed |
 | Sign-in, accounts and passwords | AuthenticationTest (14), EmailTwoFactorTest (5), UnitTwoFactorTest (5), MemberSecurityTest (4), MemberSessionTest (1), TemporaryPasswordTest (10), AdminAccountsTest (12), UnitAccountCreateTest (2), SerialNumberTest (5), Unit/TotpTest (3) | 61 | Passed |
 | Registration, documents and 201 files | DocumentUploadModuleTest (12), Review201Test (3), UnitAccessTest (13), ResetDocumentsTest (3), RegistrationLogTest (1), MoveUploadsTest (3), ReverseEngineeringReviewTest (6), ReviewNovember8Test (2) | 43 | Passed |
 | Statement of Information | SoiLockTest (8), ProfileSaveTest (6), AdjutantTest (4) | 18 | Passed |
 | Personnel master, organization, positions | PersonnelTest (7), HrmisWorkflowTest (12), HrmisDashboardTest (4), OrganizationTest (7), ImportOrgUnitsTest (4), PositionsTest (9), SeparationsTest (7), UnitMismatchTest (3), PromotionEligibilityTest (2) | 55 | Passed |
+| Service record, data reconciliation, retention archiving | ServiceRecordAndDataTest (4) | 4 | Passed |
 | Leave, credits, readiness, deployments, recall | LeaveTest (12), LeaveCreditsTest (11), LeaveExtrasTest (15), AdminLeaveTest (9), RecallTest (2) | 49 | Passed |
 | Re-enlistment, certificates and expiry | ReenlistmentTest (8), ServiceCertificateTest (2), CertificateExpiryTest (2), ClearanceExpiryTest (2), OsaertVerificationTest (4) | 18 | Passed |
 | Functional units (HRPC, CMC, PMC, GAD, RBAS) | FunctionalUnitsTest (19) | 19 | Passed |
@@ -46,23 +47,24 @@ for unit checkers and outside services replaced by test doubles). Each file crea
 | Support, manuals and training records | SupportAndTrainingTest (9) | 9 | Passed |
 | Notifications, Android app, privacy, public pages | MemberNotificationsTest (3), MobileAppTest (5), PrivacyTest (4), ContactTest (4), PublicLandingTest (2) | 18 | Passed |
 | Operations and tooling | AuditTrailTest (3), MonitorTest (7), MailTestCommandTest (2), PurgeAccountsTest (3), SchemaReportTest (1), DataDictionaryTest (2), DeployKitTest (3), PerformanceToolsTest (3), Feature/ExampleTest (1), Unit/ExampleTest (1) | 26 | Passed |
-| **Total** | **73 files** | **672** | **Passed** |
+| **Total** | **74 files** | **677** | **Passed** |
 
 ## 3. Security tests
 
 | Check | How it is tested | Result |
 |---|---|---|
-| Every non-public route refuses guests and the wrong audience, and every route points at an existing controller method | `AccessControlTest` (271 cases: member, unit checker, M1, each admin capability) | Passed |
+| Every non-public route refuses guests and the wrong audience, and every route points at an existing controller method | `AccessControlTest` (272 cases: member, unit checker, M1, each admin capability) | Passed |
 | Admin capabilities and organization scope (OrgScope): a scoped admin never sees or changes another unit's people, sessions or documents | PersonnelTest, HrmisWorkflowTest, PositionsTest, SeparationsTest, AttendanceTest, DocumentSigningTest, InsightsTest, SupportAndTrainingTest | Passed |
 | Members reach only their own records; serial number always taken from the signed-in account | UnitAccessTest, FileAccessTest, AiAssistantTest (other people's records refused), SupportAndTrainingTest (other members' tickets: 404) | Passed |
 | Separation of duties (preparer never approves; drafter never approves an article; uploader never verifies) | HrmisWorkflowTest, FunctionalUnitsTest, AiAssistantTest | Passed |
 | Content Security Policy: every script has the nonce, no inline event handlers, no outside origins | ContentSecurityPolicyTest | Passed |
 | Uploads encrypted at rest (AES-256-GCM), served only after an access check, never written with unsafe calls | FileEncryptionTest, FileAccessTest, UploadKeepsFilesTest | Passed |
 | Two-factor sign-in for admins and checkers, rate-limited sign-in, temporary passwords never shown, must be changed | AuthenticationTest, EmailTwoFactorTest, UnitTwoFactorTest, TemporaryPasswordTest | Passed |
-| API tokens stored as SHA-256, scopes, unit subtree, IP allowlist, no personal contact data returned | ApiV1Test | Passed |
+| API tokens stored as SHA-256, scopes, unit subtree, IP allowlist, no personal contact data returned; refused calls (also with a missing or unknown token) audited without the token | ApiV1Test | Passed |
 | Signed documents: only an appended valid PNPKI signature by the registered certificate is accepted; private keys refused | DocumentSigningTest | Passed |
 | Audit trail written for sensitive actions, with the actor | AuditTrailTest and the module tests | Passed |
 | Sample-data commands refuse to run on a live database | SampleDataGuardTest, SeederGuardTest | Passed |
+| Archives encrypted, manifest without personal data, removal needs approval and a verified archive, damaged archive detected | ServiceRecordAndDataTest | Passed |
 | Known vulnerabilities in dependencies | `composer audit` | Passed (after the update in section 1) |
 | Penetration test by an independent party | not part of this report | **Not tested** (recommended before go-live) |
 

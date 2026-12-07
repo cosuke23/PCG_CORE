@@ -72,6 +72,15 @@ types such as maternity or VAWC leave). Sensitive leave types are shown only as
 
 `php artisan pcg:retention-report` is read-only and prints counts only (no names).
 
+**Archiving** (`php artisan pcg:archive`, `App\Support\Archiver`, owner request 2026-12-07): contact messages,
+declined or cancelled leave and admin activity records past the periods above can be copied into encrypted
+archive files (`PCG_ARCHIVE_ROOT`, the "archives" upload area, AES-256-GCM with the upload keys, included in
+the nightly file backup). Copying never changes the database. Removing the archived rows is a separate step:
+`pcg:archive remove NAME --approval="..." --apply` verifies the archive first, deletes only the archived ids
+still past their period, and records the approval reference in the manifest and the audit log. Run it only
+after a backup and with the DPO's or owner's written approval; it is never scheduled. `pcg:archive verify NAME`
+checks an archive at any time (for example after a restore).
+
 ## 6. Data subject requests
 
 - Access / copy: the member sees their own records in the portal; a full copy is prepared by an
