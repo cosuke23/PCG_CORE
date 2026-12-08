@@ -98,7 +98,7 @@ The page lists every phone or computer signed in to your account, with when it s
 - To sign out one device, click **Sign out** on its row.
 - To sign out all devices except the one you are using, click **Sign out everywhere else** and confirm.
 
-If you see a device you do not know, sign it out and change your password (ask HR for a new password if you need to). The Android app keeps its phone alerts until your password changes.
+If you see a device you do not know, sign it out and change your password (ask HR for a new password if you need to). Signing out the Android app's row, or changing your password, also stops its phone alerts (app 1.0.4 or newer; on 1.0.3 only a password change stops them). Install the newest app from **Android app** in the menu to get this.
 
 ## 6. Your dashboard
 

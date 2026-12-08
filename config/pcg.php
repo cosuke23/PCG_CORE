@@ -162,6 +162,10 @@ return [
     'android_app' => [
         'apk_path' => env('PCG_ANDROID_APK') ?: storage_path('app/private/mobile/pcg-hrmis.apk'),
         'version' => env('PCG_ANDROID_APK_VERSION', ''),
+        // App 1.0.3 sends its notification token in the web address (?u=&t=). 1.0.4+ sends a
+        // per-device token in the Authorization header. Set false once every phone runs 1.0.4
+        // (TOR V5 1.20-d: no secrets in web addresses).
+        'legacy_notify_query' => (bool) env('PCG_APP_LEGACY_NOTIFY_QUERY', true),
     ],
 
     // NUP attendance (App\Support\Attendance, docs/NUP_ATTENDANCE.md). Office hours are defaults until

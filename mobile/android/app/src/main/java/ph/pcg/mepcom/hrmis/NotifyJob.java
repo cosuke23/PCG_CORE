@@ -28,8 +28,9 @@ import java.net.URL;
  * Phone alerts for portal notifications (1.0.3, owner request 2026-11-20). No push
  * service: every 15 minutes (the shortest JobScheduler period), with a network,
  * the app asks BASE_URL/api/app/notifications for anything newer than the last
- * id it showed, using the account id and token the portal page gave it
- * (meta pcg-app-notify, see MainActivity). Signing out, or a 401, forgets the
+ * id it showed, sending the per-device credential the portal page gave it
+ * (meta pcg-app-device, see MainActivity) in the Authorization header, never in
+ * the web address (1.0.4, TOR V5 1.20-d). Signing out, or a 401, forgets the
  * token and stops the job. Taps open the portal's /notifications page.
  */
 public final class NotifyJob extends JobService {
@@ -41,11 +42,11 @@ public final class NotifyJob extends JobService {
 
     // ---------------------------------------------------------- token handling (from MainActivity)
 
-    /** Saves "id:token" from the page and starts the job; an empty value forgets it. */
+    /** Saves "user.device:token" from the page and starts the job; an empty value forgets it. */
     static void setToken(Context ctx, String value) {
         SharedPreferences p = ctx.getSharedPreferences(PREFS, MODE_PRIVATE);
         String old = p.getString("token", "");
-        if (value == null || !value.matches("\\d+:[0-9a-f]{64}")) {
+        if (value == null || !value.matches("\\d+\\.\\d+:[0-9a-f]{64}")) {
             if (!old.isEmpty()) {
                 p.edit().clear().apply();
                 JobScheduler js = ctx.getSystemService(JobScheduler.class);
@@ -107,18 +108,17 @@ public final class NotifyJob extends JobService {
         }
         long after = p.getLong("after", -1);
         Uri uri = Uri.parse(BuildConfig.BASE_URL + "/api/app/notifications").buildUpon()
-            .appendQueryParameter("u", token.substring(0, colon))
-            .appendQueryParameter("t", token.substring(colon + 1))
             .appendQueryParameter("after", String.valueOf(Math.max(after, 0)))
             .build();
         HttpURLConnection c = (HttpURLConnection) new URL(uri.toString()).openConnection();
         c.setConnectTimeout(15000);
         c.setReadTimeout(15000);
         c.setRequestProperty("Accept", "application/json");
+        c.setRequestProperty("Authorization", "Bearer " + token.substring(0, colon) + "." + token.substring(colon + 1));
         c.setRequestProperty("User-Agent", "PCGHRMIS-Android/" + BuildConfig.VERSION_NAME);
         int status = c.getResponseCode();
         if (status == 401) {
-            setToken(ctx, "");                      // password changed or account no longer approved
+            setToken(ctx, "");                      // device signed out, password changed or account no longer approved
             return;
         }
         if (status != 200) {
