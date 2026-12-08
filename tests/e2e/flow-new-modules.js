@@ -94,15 +94,18 @@ async function signIn(browser, path, email, pass, opts = {}) {
 
   // ------------------------------------------------ member: bell, page, Android poll
   await step('Member notifications', async () => {
-    const m = await signIn(browser, '/login', 'member@demo.test', 'Demo@12345', { userAgent: 'Mozilla/5.0 (Linux; Android 14) PCGHRMIS-Android/1.0.3' });
+    const m = await signIn(browser, '/login', 'member@demo.test', 'Demo@12345', { userAgent: 'Mozilla/5.0 (Linux; Android 14) PCGHRMIS-Android/1.0.4' });
     await m.goto(BASE + '/dashboard');
     check('The bell shows a count', await m.locator('.pcg-bell__count').count() === 1);
-    const meta = await m.getAttribute('meta[name=pcg-app-notify]', 'content');
-    check('The Android app gets its notify token', /^\d+:[0-9a-f]{64}$/.test(meta || ''));
-    const [u, t] = (meta || ':').split(':');
-    const poll = await (await browser.newContext()).request.get(`${BASE}/api/app/notifications?u=${u}&t=${t}&after=0`);
+    const meta = await m.getAttribute('meta[name=pcg-app-device]', 'content');
+    check('The Android app gets its per-device credential', /^\d+\.\d+:[0-9a-f]{64}$/.test(meta || ''));
+    const [ud, t] = (meta || ':').split(':');
+    const api = (await browser.newContext()).request;
+    const poll = await api.get(`${BASE}/api/app/notifications?after=0`, { headers: { Authorization: `Bearer ${ud}.${t}` } });
     const json = await poll.json();
-    check('The app poll returns the notification without a session', poll.status() === 200 && json.items.length >= 1 && !poll.headers()['set-cookie'], JSON.stringify(json).slice(0, 80));
+    check('The app poll (token in the header) returns the notification without a session', poll.status() === 200 && json.items.length >= 1 && !poll.headers()['set-cookie'], JSON.stringify(json).slice(0, 80));
+    const wrong = await api.get(`${BASE}/api/app/notifications`, { headers: { Authorization: `Bearer ${ud}.${'a'.repeat(64)}` } });
+    check('A wrong device token is refused', wrong.status() === 401);
     await m.goto(BASE + '/notifications');
     check('Notifications page lists the leave decision', (await m.textContent('body')).includes('is approved'));
     await m.goto(BASE + '/dashboard');

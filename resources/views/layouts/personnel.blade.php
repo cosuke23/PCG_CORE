@@ -18,8 +18,15 @@
     <link rel="stylesheet" href="{{ \App\Support\Asset::v('css/pcg-glass.css') }}">
     <meta name="theme-color" content="#070b18">
     @if (str_contains((string) request()->userAgent(), 'PCGHRMIS-Android/'))
-        {{-- read by the Android app to poll /api/app/notifications for phone alerts --}}
-        <meta name="pcg-app-notify" content="{{ auth()->id() }}:{{ \App\Support\MemberNotifications::appToken(auth()->user()) }}">
+        {{-- read by the Android app to poll /api/app/notifications for phone alerts: 1.0.4+ takes the
+             per-device credential (sent in a header); pcg-app-notify is for 1.0.3 apps only --}}
+        @php($pcgAppDevice = \App\Support\MemberNotifications::deviceCredential(auth()->user(), (int) session(\App\Support\MemberDevices::SESSION_KEY) ?: null))
+        @if ($pcgAppDevice)
+            <meta name="pcg-app-device" content="{{ $pcgAppDevice }}">
+        @endif
+        @if (\App\Support\MemberNotifications::legacyQueryAllowed())
+            <meta name="pcg-app-notify" content="{{ auth()->id() }}:{{ \App\Support\MemberNotifications::appToken(auth()->user()) }}">
+        @endif
     @endif
     <script nonce="{{ $cspNonce ?? '' }}" src="{{ \App\Support\Asset::v('js/pcg-ui.js') }}" defer></script>
     @yield('styles')

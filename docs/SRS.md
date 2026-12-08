@@ -479,7 +479,7 @@ Links that send data from asset, medical or dental systems into the HRMIS are no
 |---|---|---|---|
 | FR-APP-01 | Members whose SOI is submitted shall download the Android app; the APK shall be stored outside `public/` and each download audited `mobile_app.downloaded`. | member | `/mobile-app`, `/mobile-app/download`, `MobileAppController`, `pcg.android_app` |
 | FR-APP-02 | The app shall open only the member portal at its configured base address, keep camera, location, file picking, downloads and print working for that host, and offer a "Leave" shortcut. | member | `mobile/android` |
-| FR-APP-03 | The app shall poll for notifications without a session using a token tied to the account's password hash, only for the app's user agent. | member | `GET /api/app/notifications`, `NotificationController::poll` |
+| FR-APP-03 | The app shall poll for notifications without a session using a per-device token sent in the Authorization header (never the web address), tied to the account's password hash and the device's sign-in, revoked when that device is signed out; given only to the app's user agent. | member | `GET /api/app/notifications`, `NotificationController::poll` |
 
 #### 3.13.13 Service certificates (CERT)
 

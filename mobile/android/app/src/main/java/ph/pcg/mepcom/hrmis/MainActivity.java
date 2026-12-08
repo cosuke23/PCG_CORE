@@ -337,10 +337,11 @@ public class MainActivity extends Activity {
                 // The portal's Print buttons call window.print(), which WebView does not implement.
                 view.evaluateJavascript("window.print=function(){if(window." + BRIDGE + "){" + BRIDGE
                     + ".print(document.title||'PCG HRMIS');}};", null);
-                // Phone alerts: the member pages carry <meta name=pcg-app-notify content="id:token">;
-                // the sign-in page has none, so signing out forgets the token (NotifyJob).
+                // Phone alerts: the member pages carry <meta name=pcg-app-device content="user.device:token">
+                // (1.0.4, a per-device token sent in a header, revoked when this device is signed out at
+                // /security); the sign-in page has none, so signing out forgets the token (NotifyJob).
                 String path = Uri.parse(url).getPath();
-                view.evaluateJavascript("(function(){var m=document.querySelector('meta[name=\"pcg-app-notify\"]');return m?m.content:'';})()", value -> {
+                view.evaluateJavascript("(function(){var m=document.querySelector('meta[name=\"pcg-app-device\"]');return m?m.content:'';})()", value -> {
                     String v = value == null ? "" : value.replace("\"", "");
                     if (!v.isEmpty()) {
                         NotifyJob.setToken(MainActivity.this, v);

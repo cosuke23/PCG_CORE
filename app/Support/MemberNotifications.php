@@ -75,6 +75,29 @@ class MemberNotifications
         return hash_hmac('sha256', 'app-notify|' . $user->id . '|' . ($user->password ?? ''), (string) config('app.key'));
     }
 
+    /**
+     * Per-device token (app 1.0.4+, TOR V5 1.20-d): tied to the account, its
+     * password hash and one member_devices row, so signing that device out at
+     * /security, or a password change, revokes it. Sent in the Authorization
+     * header, never in the web address.
+     */
+    public static function deviceToken(object $user, int $deviceId): string
+    {
+        return hash_hmac('sha256', 'app-device|' . $user->id . '|' . $deviceId . '|' . ($user->password ?? ''), (string) config('app.key'));
+    }
+
+    /** The value the layout gives the app: "<user id>.<device id>:<token>", or null without a device row. */
+    public static function deviceCredential(object $user, ?int $deviceId): ?string
+    {
+        return $deviceId ? $user->id . '.' . $deviceId . ':' . self::deviceToken($user, $deviceId) : null;
+    }
+
+    /** Old 1.0.3 apps send the token in the query string; off once every phone runs 1.0.4. */
+    public static function legacyQueryAllowed(): bool
+    {
+        return (bool) config('pcg.android_app.legacy_notify_query', true);
+    }
+
     public static function checkToken(object $user, string $token): bool
     {
         return $token !== '' && hash_equals(self::appToken($user), $token);

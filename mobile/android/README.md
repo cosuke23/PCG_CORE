@@ -46,11 +46,17 @@ app. Keep `pcg-hrmis-release.jks` and its passwords backed up somewhere safe and
 never commit them. If the key is lost, every member has to uninstall the app and
 install a newly signed one.
 
-## Phone alerts (1.0.3)
+## Phone alerts (1.0.4)
 
 No push service. `NotifyJob` (JobScheduler, every 15 minutes with a network) asks
-`/api/app/notifications` for portal notifications newer than the last one shown, with the
-account id and token the member pages give the app (`<meta name="pcg-app-notify">`, only
-sent to the app's user agent). The token is tied to the password: a new password, or
-reaching the sign-in page, stops the alerts. Android 13+ asks for permission once. Tapping
+`/api/app/notifications` for portal notifications newer than the last one shown. The member
+pages give the app a per-device credential (`<meta name="pcg-app-device">`, only sent to the
+app's user agent), and the app sends it in the `Authorization` header, never in the web
+address (TOR V5 1.20-d). The token is tied to the password and to this phone's sign-in on
+the member's Security page: a new password, signing this device out at `/security`, or
+reaching the sign-in page stops the alerts.
+
+1.0.3 sent the token in the web address (`?u=&t=`). The server still accepts that while
+`PCG_APP_LEGACY_NOTIFY_QUERY` is true (the default); set it to false once every phone runs
+1.0.4. Android 13+ asks for permission once. Tapping
 an alert opens `/notifications`.
