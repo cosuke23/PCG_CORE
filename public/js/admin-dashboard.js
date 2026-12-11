@@ -166,6 +166,15 @@
             var action = result.isConfirmed ? 'approve' : 'reject';
             var body = new URLSearchParams();
             body.set('_token', D.csrf);
+            // loading: a spinner dialog that cannot be closed until the server answers
+            swal({
+                title: action === 'approve' ? 'Approving…' : 'Rejecting…',
+                text: 'Please wait.',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                showConfirmButton: false,
+                didOpen: function () { Swal.showLoading(); }
+            });
             fetch('/admin/' + action + '/' + encodeURIComponent(user.id), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
