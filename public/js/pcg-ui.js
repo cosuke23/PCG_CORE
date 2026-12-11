@@ -5,6 +5,7 @@
  *  - <input data-pcg-match="inputId">              live "Passwords match" note (#<id>-match), blocks submit until equal
  *  - <form data-pcg-busy>                          disable submit while sending ("Signing in…")
  *  - every other form: the sending button shows a spinner (opt out: data-pcg-no-busy)
+ *  - opening another page in an app shell shows a loading skeleton (opt out: data-pcg-no-skeleton)
  *  - wide <table>s get a horizontal scroll box on small screens
  */
 (function () {
@@ -252,6 +253,70 @@
         else { btn.removeAttribute('aria-busy'); btn.disabled = false; }
     }
     window.pcgBusy = pcgBusy; // page scripts that submit with form.submit() or fetch use it too
+
+    // Page loading skeleton (owner request 2026-12-11): in the app shells (admin, unit checker,
+    // member: main.pcg-console__content), opening another page from a link or a GET form covers
+    // the content with placeholder blocks after a short delay, so a fast page never flickers.
+    // Downloads, exports, prints, files, new tabs and same-page anchors are left alone; a
+    // safety timer removes it if no page arrives (a download that the browser kept).
+    var skelTimer = null, skelSafety = null;
+    function skeletonOff() {
+        clearTimeout(skelTimer); clearTimeout(skelSafety);
+        var c = document.querySelector('main.pcg-console__content.pcg-loading');
+        if (!c) return;
+        c.classList.remove('pcg-loading');
+        c.removeAttribute('aria-busy');
+        var s = c.querySelector(':scope > .pcg-page-skeleton');
+        if (s) s.remove();
+    }
+    function skeletonOn() {
+        var c = document.querySelector('main.pcg-console__content');
+        if (!c || c.classList.contains('pcg-loading')) return;
+        clearTimeout(skelTimer);
+        skelTimer = setTimeout(function () {
+            var s = document.createElement('div');
+            s.className = 'pcg-page-skeleton';
+            s.setAttribute('aria-hidden', 'true');
+            var parts = ['title', 'line', 'cards', 'row', 'row', 'row', 'row'];
+            parts.forEach(function (p) {
+                var d = document.createElement('div');
+                if (p === 'cards') {
+                    d.className = 'pcg-page-skeleton__cards';
+                    for (var i = 0; i < 4; i++) { var k = document.createElement('span'); k.className = 'pcg-skeleton'; d.appendChild(k); }
+                } else {
+                    d.className = 'pcg-skeleton pcg-page-skeleton__' + p;
+                }
+                s.appendChild(d);
+            });
+            c.appendChild(s);
+            c.classList.add('pcg-loading');
+            c.setAttribute('aria-busy', 'true');
+            window.scrollTo(0, 0);
+        }, 180);
+        clearTimeout(skelSafety);
+        skelSafety = setTimeout(skeletonOff, 10000);
+    }
+    var NO_SKELETON = /\/(files|export|download|print)(\/|$|\?)|\.(csv|pdf|xlsx?|zip|apk|p7s)(\?|$)|\/logout/i;
+    document.addEventListener('click', function (e) {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        var a = e.target.closest && e.target.closest('a[href]');
+        if (!a || a.hasAttribute('download') || a.hasAttribute('data-pcg-no-skeleton') || (a.target && a.target !== '_self')) return;
+        var url;
+        try { url = new URL(a.href, location.href); } catch (err) { return; }
+        if (url.origin !== location.origin || !/^https?:$/.test(url.protocol)) return;
+        if (url.pathname === location.pathname && url.search === location.search) return; // same page / anchor
+        if (NO_SKELETON.test(url.pathname + url.search)) return;
+        skeletonOn();
+    });
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (e.defaultPrevented || !(form instanceof HTMLFormElement) || form.hasAttribute('data-pcg-no-skeleton')) return;
+        if ((form.getAttribute('method') || 'get').toLowerCase() !== 'get' || (form.target && form.target !== '_self')) return;
+        var action = form.getAttribute('action') || location.pathname;
+        if (NO_SKELETON.test(action)) return;
+        skeletonOn();
+    });
+    window.addEventListener('pageshow', skeletonOff);
 
     // Restore the button when the page is shown again from the back/forward cache.
     window.addEventListener('pageshow', function () {

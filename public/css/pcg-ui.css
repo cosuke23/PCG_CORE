@@ -1575,3 +1575,17 @@ button[aria-busy="true"]:not(.pcg-btn)::before {
 body .pcg-help.pcg-match[data-state="ok"] { color: var(--g-ok, var(--pcg-success-700)); font-weight: 600; }
 body .pcg-help.pcg-match[data-state="bad"] { color: var(--g-danger, var(--pcg-danger-700)); font-weight: 600; }
 .pcg-match[data-state="ok"]::before { content: "\2713  "; }
+
+/* page loading skeleton (pcg-ui.js, owner request 2026-12-11): opening another page from an
+   app shell (admin, unit checker, member) covers the content area with placeholder blocks
+   until the next page arrives. Opt out on a link or GET form with data-pcg-no-skeleton. */
+.pcg-console__content.pcg-loading { position: relative; }
+.pcg-console__content.pcg-loading > :not(.pcg-page-skeleton) { visibility: hidden; }
+.pcg-page-skeleton { position: absolute; inset: 0; padding: var(--pcg-space-6, 24px); display: grid; align-content: start; gap: 16px; overflow: hidden; pointer-events: none; }
+.pcg-page-skeleton .pcg-skeleton { border-radius: var(--pcg-radius-md, 10px); }
+.pcg-page-skeleton__title { height: 34px; width: min(420px, 70%); }
+.pcg-page-skeleton__line { height: 14px; width: min(620px, 90%); }
+.pcg-page-skeleton__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.pcg-page-skeleton__cards .pcg-skeleton { height: 84px; }
+.pcg-page-skeleton__row { height: 44px; }
+@media (max-width: 640px) { .pcg-page-skeleton { padding: 16px; } }
