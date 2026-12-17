@@ -43,7 +43,7 @@ To sign out, open the account menu at the top right and click **Sign out**.
 Your account is created with a temporary password sent by email. Nobody else sees it.
 
 1. Sign in with it and complete the second step.
-2. On **Choose your password**, type a **New password**: at least 12 characters, with letters and numbers, different from the temporary one.
+2. On **Choose your password**, type a **New password**: at least 12 characters, with letters and numbers, not a common password or your name or email, different from the temporary one.
 3. Type it again and click **Save and continue**.
 
 No other page opens until you do this.

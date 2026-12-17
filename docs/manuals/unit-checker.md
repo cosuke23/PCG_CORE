@@ -54,7 +54,7 @@ New checker accounts get a temporary password by email. HR never types or sees i
 
 1. Sign in with the temporary password (and the emailed code).
 2. The page **Choose your password** opens. No other page opens until you finish.
-3. Type a **New password**: at least 12 characters, with letters and numbers, and different from the temporary password.
+3. Type a **New password**: at least 12 characters, with letters and numbers, not a common password, not your name, email or serial number, and different from the temporary password.
 4. Type it again and click **Save and continue**.
 
 ## 3. The document review queue

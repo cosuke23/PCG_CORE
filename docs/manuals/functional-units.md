@@ -45,7 +45,7 @@ Super admins see every unit with read-only oversight, and manage units, staff an
 
 1. Go to `/admin/login` and enter your **Email address** and **Password**. Select **Sign in**.
 2. Enter the 6-digit **Sign-in code** sent to your email and select **Verify**. If it does not arrive, check spam and select **Didn't get it? Send a new code** (once a minute).
-3. The first time, the page "Choose your password" opens. Type a new password of at least 12 characters with letters and numbers, type it again and select **Save and continue**.
+3. The first time, the page "Choose your password" opens. Type a new password of at least 12 characters with letters and numbers (not a common password or your name or email), type it again and select **Save and continue**.
 4. You land on **Functional units**, which lists the units you work in.
 
 Sign out from the account menu (your initials, top right) with **Sign out**.

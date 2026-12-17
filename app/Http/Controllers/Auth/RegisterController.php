@@ -62,7 +62,7 @@ class RegisterController extends Controller
                 'name'                => 'required|string|max:255',
                 'serial_number'       => 'required|string|max:100',
                 'email'               => 'required|email',
-                'password'            => 'required|confirmed|min:8',
+                'password'            => \App\Support\PasswordPolicy::rules([$request->input('name'), $request->input('email'), $request->input('serial_number')]),
 
                 'dob'                 => 'required|date',
                 'date_of_appointment' => 'required|date',

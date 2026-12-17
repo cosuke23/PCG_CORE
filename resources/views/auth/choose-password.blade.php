@@ -31,7 +31,7 @@
                     @error('password') aria-invalid="true" aria-describedby="form-errors" @enderror>
                 <button type="button" class="pcg-input-group__action" data-pcg-toggle-password="password" aria-pressed="false" aria-label="Show password"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
             </div>
-            <p class="pcg-help">At least 12 characters, with letters and numbers. Different from the temporary password.</p>
+            <p class="pcg-help">{{ \App\Support\PasswordPolicy::HINT }} Different from the temporary password.</p>
         </div>
         <div class="pcg-field">
             <label class="pcg-label" for="password_confirmation">Type it again</label>

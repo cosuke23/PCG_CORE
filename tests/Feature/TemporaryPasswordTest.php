@@ -109,6 +109,8 @@ class TemporaryPasswordTest extends TestCase
         $this->post('/admin/password', ['password' => 'only-letters-here', 'password_confirmation' => 'only-letters-here'])->assertSessionHasErrors('password');
         $this->post('/admin/password', ['password' => 'my-own-pass-2026', 'password_confirmation' => 'different-2026'])->assertSessionHasErrors('password');
         $this->post('/admin/password', ['password' => 'Temp1234abcdEF', 'password_confirmation' => 'Temp1234abcdEF'])->assertSessionHasErrors('password');
+        // one password rule (PasswordPolicy): no common password, nothing from the account's own email
+        $this->post('/admin/password', ['password' => 'Password2026!', 'password_confirmation' => 'Password2026!'])->assertSessionHasErrors('password');
         $this->assertTrue($hr->fresh()->must_change_password);
 
         $this->post('/admin/password', ['password' => 'my-own-pass-2026', 'password_confirmation' => 'my-own-pass-2026'])->assertRedirect();
@@ -150,10 +152,10 @@ class TemporaryPasswordTest extends TestCase
         $this->get('/unit/201-files')->assertRedirect(route('unit.password.edit'));
         $this->get('/unit/password')->assertOk()->assertSee('Choose your password');
 
-        $this->post('/unit/password', ['password' => 'checker-pass-2026', 'password_confirmation' => 'checker-pass-2026'])->assertRedirect('/unit/dashboard');
+        $this->post('/unit/password', ['password' => 'harbor-lantern-2026', 'password_confirmation' => 'harbor-lantern-2026'])->assertRedirect('/unit/dashboard');
         $row = DB::table('unit_users')->find($id);
         $this->assertSame(0, (int) $row->must_change_password);
-        $this->assertTrue(Hash::check('checker-pass-2026', $row->password));
+        $this->assertTrue(Hash::check('harbor-lantern-2026', $row->password));
     }
 
     private function member(string $status = 'Approved'): \App\Models\User

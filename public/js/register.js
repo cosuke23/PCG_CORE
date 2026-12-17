@@ -78,7 +78,8 @@ function regProblems(step) {
     }
     if (step === 3) {
         const pw = form.elements['password'].value;
-        if (pw.length < 8) problems.push('Password must be at least 8 characters.');
+        if (pw.length < 12) problems.push('Password must be at least 12 characters.');
+        if (!/[A-Za-z]/.test(pw) || !/\d/.test(pw)) problems.push('Password must have letters and a number.');
         if (pw !== form.elements['password_confirmation'].value) problems.push('The two passwords do not match.');
         if (!document.getElementById('selfieImage').value) problems.push('Capture your selfie with the camera first.');
     }
@@ -471,23 +472,26 @@ document.addEventListener('DOMContentLoaded', () => {
     function rate() {
         const v = pw.value;
         const checks = {
-            len: v.length >= 8,
+            len: v.length >= 12,
+            letters: /[A-Za-z]/.test(v),
             case: /[a-z]/.test(v) && /[A-Z]/.test(v),
             num: /\d/.test(v),
             sym: /[^A-Za-z0-9]/.test(v)
         };
         document.querySelectorAll('#regPwChecks li').forEach(li => li.classList.toggle('ok', checks[li.dataset.check]));
         let level = 0;
-        if (v.length >= 8) {
-            level = 1 + [checks.case, checks.num, checks.sym].filter(Boolean).length;
-            if (v.length >= 12 && level >= 3) level = 4;
-            level = Math.min(level, v.length >= 12 ? 4 : 3);
+        if (v.length >= 12 && checks.letters && checks.num) {
+            // meets the server rule; mixed case, symbols and length make it stronger
+            level = 2 + [checks.case, checks.sym, v.length >= 16].filter(Boolean).length;
+            level = Math.min(level, 4);
+        } else if (v.length >= 8) {
+            level = 1;
         }
         if (/^(.)\1+$/.test(v) || /password|12345678|qwerty/i.test(v)) level = Math.min(level, 1);
         const [label, tone, width] = LEVELS[level];
         bar.style.width = v ? width + '%' : '0';
         bar.dataset.level = tone;
-        help.textContent = v ? 'Strength: ' + label + (level < 3 ? '. Add length, mixed case, numbers or symbols.' : '.') : 'Use 12 or more characters with upper and lower case letters, a number and a symbol.';
+        help.textContent = v ? 'Strength: ' + label + (level < 2 ? '. Use at least 12 characters with letters and a number.' : level < 3 ? '. Add mixed case, a symbol or more length.' : '.') : 'At least 12 characters, with letters and numbers. Not a common password and not your name, email or serial number.';
         rateMatch();
     }
     function rateMatch() {
