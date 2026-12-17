@@ -43,7 +43,7 @@ Part C: Both roles
 2. Type your email and password and click **Sign in**.
 3. The **ETE watchlist** opens.
 
-This role signs in with the password only; there is no emailed code. Keep your password private and never share the account. If your account was created with a temporary password, the page **Choose your password** opens first: type a new password (at least 12 characters, with letters and numbers), type it again and click **Save and continue**.
+This role signs in with the password only; there is no emailed code. Keep your password private and never share the account. If your account was created with a temporary password, the page **Choose your password** opens first: type a new password (at least 12 characters, with letters and numbers, not a common password or your name or email), type it again and click **Save and continue**.
 
 To sign out, open the account menu at the top right and click **Sign out**.
 
@@ -118,7 +118,7 @@ The system emails approved non-officers and sends a portal notification at set i
 1. Open `/admin/login`.
 2. Type your email and password and click **Sign in**.
 3. Complete the second step: the 6-digit code emailed to you (**Verify**), or the code from your authenticator app if your office uses one. Keep any recovery codes in a safe place.
-4. If asked, choose your own password (at least 12 characters, with letters and numbers).
+4. If asked, choose your own password (at least 12 characters, with letters and numbers, not a common password or your name or email).
 5. The **Overview** opens.
 
 ## 9. What the auditor can see

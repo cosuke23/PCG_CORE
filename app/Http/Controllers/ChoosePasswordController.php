@@ -8,7 +8,7 @@ use App\Support\AdminAudit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\Rules\Password;
+use App\Support\PasswordPolicy;
 
 /**
  * First sign-in with an emailed temporary password (must_change_password):
@@ -17,11 +17,10 @@ use Illuminate\Validation\Rules\Password;
  */
 class ChoosePasswordController extends Controller
 {
-    private function rules(): array
+    /** One rule for every chosen password (App\Support\PasswordPolicy), checked against the account's own details. */
+    private function rules(array $personal = []): array
     {
-        return [
-            'password' => ['required', 'confirmed', Password::min(12)->letters()->numbers()],
-        ];
+        return ['password' => PasswordPolicy::rules($personal)];
     }
 
     // ---------------- administrators ----------------
@@ -47,7 +46,7 @@ class ChoosePasswordController extends Controller
         if (!$admin || !$admin->must_change_password) {
             return redirect()->route(AdminLoginController::homeRoute(session('admin_role')));
         }
-        $request->validate($this->rules());
+        $request->validate($this->rules([$admin->name, $admin->email]));
         if (Hash::check($request->password, $admin->password)) {
             return back()->withErrors(['password' => 'Choose a password different from the temporary one.']);
         }
@@ -82,7 +81,7 @@ class ChoosePasswordController extends Controller
         if (!$user || !$user->must_change_password) {
             return redirect(self::unitHome());
         }
-        $request->validate($this->rules());
+        $request->validate($this->rules([$user->full_name, $user->email]));
         $current = \Illuminate\Support\Facades\DB::table('unit_users')->where('id', $user->id)->value('password');
         if ($current && Hash::check($request->password, $current)) {
             return back()->withErrors(['password' => 'Choose a password different from the temporary one.']);
@@ -121,7 +120,7 @@ class ChoosePasswordController extends Controller
         if (!($user->must_change_password ?? false)) {
             return redirect('/dashboard');
         }
-        $request->validate($this->rules());
+        $request->validate($this->rules([$user->name, $user->email, $user->serial_number ?? null]));
         if (Hash::check($request->password, $user->password)) {
             return back()->withErrors(['password' => 'Choose a password different from the temporary one.']);
         }

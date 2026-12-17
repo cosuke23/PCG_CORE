@@ -88,7 +88,7 @@ New accounts, and accounts given **Email new password**, receive a random tempor
 
 1. Sign in with the temporary password and finish the second step.
 2. The page "Choose your password" opens before any other page.
-3. Type a **New password** of at least 12 characters with letters and numbers, different from the temporary one. Type it again.
+3. Type a **New password** of at least 12 characters with letters and numbers, not a common password, not your name, email or serial number, and different from the temporary one. Type it again.
 4. Select **Save and continue**. The temporary password stops working at once.
 
 ### Signing out

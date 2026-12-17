@@ -7,7 +7,6 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rules\Password;
 
 class CreateAdmin extends Command
 {
@@ -25,14 +24,14 @@ class CreateAdmin extends Command
         $data = [
             'name' => $this->ask('Full name'),
             'email' => strtolower((string) $this->ask('Email')),
-            'password' => $this->secret('Password (min. 12 characters)'),
+            'password' => $this->secret('Password (' . \App\Support\PasswordPolicy::HINT . ')'),
             'role' => $this->option('role'),
         ];
 
         $validator = Validator::make($data, [
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:admin_users,email',
-            'password' => ['required', Password::min(12)],
+            'password' => \App\Support\PasswordPolicy::rulesWithoutConfirmation([$data['name'], $data['email']]),
             'role' => 'required|in:' . implode(',', array_keys(AdminUser::ROLES)),
         ]);
 

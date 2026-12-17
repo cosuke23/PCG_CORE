@@ -74,7 +74,7 @@ HR can email you a new, temporary password (for example when you forget yours). 
 
 1. Sign in with the temporary password from the email.
 2. The page **Choose your password** opens. You cannot open any other page until you finish this step.
-3. Type a **New password**: at least 12 characters, with letters and numbers, and different from the temporary password.
+3. Type a **New password**: at least 12 characters, with letters and numbers, not a common password, not your name, email or serial number, and different from the temporary password.
 4. Type it again in **Type it again**.
 5. Click **Save and continue**.
 

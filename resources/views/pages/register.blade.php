@@ -266,12 +266,13 @@
                                 aria-pressed="false" aria-label="Show password">Show</button>
                         </div>
                         <div class="reg-meter" aria-hidden="true"><span id="regPwBar"></span></div>
-                        <p id="regPwHelp" class="pcg-help" aria-live="polite">Use 12 or more characters with upper and lower case letters, a number and a symbol.</p>
+                        <p id="regPwHelp" class="pcg-help" aria-live="polite">{{ \App\Support\PasswordPolicy::HINT }}</p>
                         <ul class="reg-pw-checks" id="regPwChecks">
-                            <li data-check="len">At least 8 characters</li>
-                            <li data-check="case">Upper and lower case letters</li>
+                            <li data-check="len">At least 12 characters</li>
+                            <li data-check="letters">Letters</li>
                             <li data-check="num">A number</li>
-                            <li data-check="sym">A symbol (for example ! @ # ?)</li>
+                            <li data-check="case">Upper and lower case (makes it stronger)</li>
+                            <li data-check="sym">A symbol, for example ! @ # ? (makes it stronger)</li>
                         </ul>
                         @error('password')<p class="pcg-error">{{ $message }}</p>@enderror
                     </div>

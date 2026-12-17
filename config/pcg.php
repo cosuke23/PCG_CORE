@@ -159,6 +159,14 @@ return [
     // download it at /mobile-app (MobileAppController). The APK lives outside
     // public/ and is served only after that check; the version is shown on the page.
     // Production: /srv/mepcom-hrmis/shared/storage/app/private/mobile/pcg-hrmis.apk
+    // One rule for every chosen password (App\Support\PasswordPolicy, TOR V5 IV.G-3). The
+    // breach check asks the Have I Been Pwned service (first 5 characters of the SHA-1 hash
+    // only); off unless the owner switches it on, so nothing leaves the server by default.
+    'password' => [
+        'min_length' => (int) env('PCG_PASSWORD_MIN_LENGTH', 12),
+        'breach_check' => (bool) env('PCG_PASSWORD_BREACH_CHECK', false),
+    ],
+
     'android_app' => [
         'apk_path' => env('PCG_ANDROID_APK') ?: storage_path('app/private/mobile/pcg-hrmis.apk'),
         'version' => env('PCG_ANDROID_APK_VERSION', ''),
