@@ -1,7 +1,7 @@
 /* In-app user manuals (help/show): rendered markdown from docs/manuals. Colours from the page theme. */
 .pcg-manual { line-height: 1.6; max-width: 860px; }
 .pcg-manual h1 { font-size: 1.5rem; margin: 0 0 12px; text-wrap: balance; }
-.pcg-manual h2 { font-size: 1.25rem; margin: 28px 0 10px; padding-top: 12px; border-top: 1px solid var(--c-border, rgba(255,255,255,.14)); text-wrap: balance; }
+.pcg-manual h2 { font-size: 1.25rem; margin: 28px 0 10px; padding-top: 12px; border-top: 1px solid var(--pcg-border, rgba(255,255,255,.14)); text-wrap: balance; }
 .pcg-manual h3 { font-size: 1.05rem; margin: 20px 0 8px; }
 .pcg-manual p, .pcg-manual ul, .pcg-manual ol { margin: 0 0 12px; }
 .pcg-manual ul, .pcg-manual ol { padding-left: 22px; }
@@ -10,10 +10,24 @@
 .pcg-manual pre { overflow-x: auto; padding: 10px 12px; border-radius: 8px; background: rgba(127,127,127,.14); }
 .pcg-manual pre code { background: none; padding: 0; }
 .pcg-manual table { border-collapse: collapse; width: 100%; margin: 0 0 14px; font-size: .92rem; display: block; overflow-x: auto; }
-.pcg-manual th, .pcg-manual td { border: 1px solid var(--c-border, rgba(255,255,255,.16)); padding: 6px 10px; text-align: left; vertical-align: top; }
+.pcg-manual th, .pcg-manual td { border: 1px solid var(--pcg-border, rgba(255,255,255,.16)); padding: 6px 10px; text-align: left; vertical-align: top; }
 .pcg-manual blockquote { margin: 0 0 12px; padding: 8px 14px; border-left: 3px solid var(--c-accent, var(--pcg-accent, #FCD116)); opacity: .9; }
 .pcg-manual a { text-decoration: underline; }
+/* One closed box per topic (h2), so the manual reads as a list of topics */
+.pcg-manual__hint { opacity: .75; font-size: .92rem; }
+.pcg-manual__section { border: 1px solid var(--pcg-border, rgba(255,255,255,.14)); border-radius: 10px; margin: 0 0 8px; }
+.pcg-manual__section > summary { display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; list-style: none; }
+.pcg-manual__section > summary::-webkit-details-marker { display: none; }
+.pcg-manual__section > summary::after { content: "\f078"; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: .8rem; margin-left: auto; opacity: .7; transition: transform .15s; }
+.pcg-manual__section[open] > summary::after { transform: rotate(180deg); }
+.pcg-manual__section > summary:hover { background: rgba(127,127,127,.08); border-radius: 10px; }
+.pcg-manual__section > summary:focus-visible { outline: 2px solid var(--c-accent, var(--pcg-accent, #FCD116)); outline-offset: 2px; border-radius: 10px; }
+.pcg-manual__section > summary h2 { margin: 0; padding: 0; border: 0; font-size: 1.05rem; }
+.pcg-manual__body { padding: 4px 14px 8px; }
+@media (prefers-reduced-motion: reduce) { .pcg-manual__section > summary::after { transition: none; } }
 @media print {
+    .pcg-manual__section { border: 0; }
+    .pcg-manual__section > summary::after, .pcg-manual__hint { display: none; }
     .pcg-sidebar, .pcg-topbar, .pcg-page__header .pcg-actions, .pcg-backdrop { display: none !important; }
     .pcg-manual { max-width: none; color: #000; }
     .pcg-manual h2 { border-top-color: #999; }
