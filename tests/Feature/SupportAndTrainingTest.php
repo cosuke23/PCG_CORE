@@ -198,6 +198,15 @@ class SupportAndTrainingTest extends TestCase
         $this->assertStringNotContainsString('javascript:', $html);
     }
 
+    public function test_manual_is_grouped_into_topics()
+    {
+        [$intro, $sections] = \App\Http\Controllers\HelpController::sections(\Illuminate\Support\Str::markdown("# T\n\nHi\n\n## Contents\n\n1. A\n\n## 1. A\n\nBody A\n\n### Sub\n\nx\n\n## 2. B\n\nBody B"));
+        $this->assertStringContainsString('<h1>T</h1>', $intro);
+        $this->assertSame(['1. A', '2. B'], array_column($sections, 'title'));
+        $this->assertStringContainsString('<h3>Sub</h3>', $sections[0]['body']);
+        $this->as($this->ana)->get('/help')->assertOk()->assertSee('pcg-manual__section', false);
+    }
+
     // ------------------------------------------------------------------ training records
 
     public function test_training_sessions_attendance_print_and_csv_within_scope()

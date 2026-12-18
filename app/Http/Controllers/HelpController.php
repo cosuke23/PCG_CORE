@@ -75,7 +75,30 @@ class HelpController extends Controller
             ? Str::markdown((string) file_get_contents($file), ['html_input' => 'strip', 'allow_unsafe_links' => false])
             : null;
 
-        return view('help.show', ['meta' => self::MANUALS[$key], 'html' => $html, 'prefix' => $prefix, 'layout' => $layout, 'several' => count($keys) > 1,
-            'updated' => is_file($file) ? date('F j, Y', filemtime($file)) : null]);
+        [$intro, $sections] = $html === null ? [null, []] : self::sections($html);
+
+        return view('help.show', ['meta' => self::MANUALS[$key], 'intro' => $intro, 'sections' => $sections, 'prefix' => $prefix, 'layout' => $layout,
+            'several' => count($keys) > 1, 'updated' => is_file($file) ? date('F j, Y', filemtime($file)) : null]);
+    }
+
+    /**
+     * Splits the rendered manual at each h2 so the page shows every section as a closed box (owner request
+     * 2026-12-18: the manuals were too long to read). The "Contents" list is dropped: the boxes are the contents.
+     *
+     * @return array{0: string, 1: array<int, array{title: string, body: string}>} text before the first h2, sections
+     */
+    public static function sections(string $html): array
+    {
+        $parts = preg_split('/(?=<h2>)/', $html);
+        $intro = array_shift($parts);
+        $sections = [];
+        foreach ($parts as $part) {
+            if (! preg_match('/^<h2>(.*?)<\/h2>(.*)$/s', $part, $m) || strcasecmp(trim(strip_tags($m[1])), 'Contents') === 0) {
+                continue;
+            }
+            $sections[] = ['title' => $m[1], 'body' => $m[2]];
+        }
+
+        return [$intro, $sections];
     }
 }

@@ -95,6 +95,11 @@
      * Names starting with "pcg." are the built-ins below. Never evaluates
      * code: only named global functions are called.
      */
+    // Printing a user manual prints every topic, open or closed (help/show).
+    window.addEventListener('beforeprint', function () {
+        document.querySelectorAll('details.pcg-manual__section').forEach(function (d) { d.open = true; });
+    });
+
     var builtins = {
         'pcg.print': function () { window.print(); },
         'pcg.close': function () { window.close(); },

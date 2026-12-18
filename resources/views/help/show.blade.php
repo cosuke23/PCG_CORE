@@ -19,9 +19,16 @@
             </div>
         </div>
         <article class="pcg-card"><div class="pcg-card__body pcg-manual">
-            @if ($html)
+            @if ($intro !== null)
                 {{-- Rendered from docs/manuals/*.md in the code (not user input), raw HTML stripped by Str::markdown --}}
-                {!! $html !!}
+                {!! $intro !!}
+                @if ($sections)<p class="pcg-manual__hint">{{ count($sections) }} topics. Open a topic to read it.</p>@endif
+                @foreach ($sections as $i => $section)
+                    <details class="pcg-manual__section" @if ($i === 0) open @endif>
+                        <summary><h2>{!! $section['title'] !!}</h2></summary>
+                        <div class="pcg-manual__body">{!! $section['body'] !!}</div>
+                    </details>
+                @endforeach
             @else
                 <p class="pcg-empty">This manual is not available yet.</p>
             @endif
